@@ -2468,7 +2468,7 @@ const WALLS=[[-60,0,88,900],[0,0,1600,190],[0,872,1600,90],[1574,0,90,900],
  [962,180,38,30],[962,290,38,400],[962,770,38,110],
  [1000,180,310,25],[1000,775,310,110],[1080,295,150,180],[1080,565,150,120],
  [1310,180,35,300],[1310,560,35,320]];
-const FURN={tree:[140,300,120,50],sofa:[420,190,270,95],chair:[775,335,120,85],giftsA:[80,600,120,75],giftsB:[700,800,120,60],rocker:[1428,600,96,48]};
+const FURN={tree:[140,300,120,50],sofa:[420,190,270,95],chair:[775,335,120,85],giftsA:[80,600,120,75],giftsB:[700,800,120,60],rocker:[1420,540,96,48]};
 const TABLE=[420,500,280,105];
 const MOUSE_S=[...WALLS,...Object.values(FURN)];
 const CAT_S=[...MOUSE_S,TABLE,[945,0,60,900]];
@@ -2572,13 +2572,14 @@ const FIRST='Sir,Captain,Princess,Professor,Wobbly,Giggly,Sneaky,Bouncy,Stinky,T
 const any=a=>a[Math.random()*a.length|0];
 function silly(){let n;do n=any(FIRST)+' '+any(LAST);while(n.length>NL);return n}
 const RUDE=/f+u+c+k|sh[i1!]+t|b[i1!]+tch|a+s+s+h+o+l|\b(ass|cunt|dick|cock|porn|sexy?)\b|n[i1!]gg|\bfag/i,tidy=n=>{n=String(n??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,NL);return RUDE.test(n)?'Silly Mouse':n};
-const HOME=[[1460,370],[1460,790],[1514,430],[1514,752]];
+const HOME=[[1460,360],[1460,800],[1514,430],[1514,730]];
 const LOOK=[['#b9b3c4','#8a8399','#fff3dc','#8a5fc4','#5b3a8c'],['#c99a6b','#9c6f47','#ffd35c','#5fa84a','#3b7a34'],['#f3e8d8','#cbb79d','#ff9a5c','#3b8fd0','#24608f'],['#857b90','#5b5266','#9ff0a8','#d0608a','#8f3a5c']]; // fur, shadow, scarf, monster fur, monster shadow
 let plates=[0,1],plan='';
 const robo=i=>net.role==='host'&&fill>0&&[1,2,3].filter(k=>!net.slots[k]).slice(-fill).includes(i); // computer mice take the free places, and give them up when a friend joins
 const active=()=>solo?[0,1,2,3].slice(0,bots+1):net.role==='host'?[0,1,2,3].filter(i=>!i||net.slots[i]||robo(i)):net.role==='guest'?net.act:[0,1,2,3];
 function layout(){ // one plate for each mouse that is playing; three or four plates sit a little closer together
-  plates=active();const k=plates.join();if(k===plan)return;plan=k;const four=plates.some(i=>i>1);HOME[0]=four?[1405,360]:[1460,370];HOME[1]=four?[1405,802]:[1460,790];cv.width=1;resize()}
+  plates=active();const k=plates.join();if(k===plan)return;plan=k;const four=plates.some(i=>i>1);HOME[0]=four?[1405,360]:[1460,360];HOME[1]=four?[1405,800]:[1460,800]; // Grandma sits exactly in the middle
+  resize(true)}
 const crowd=()=>plates.length>2,others=m=>mice.filter(o=>o!==m&&!o.off),rich=m=>others(m).sort((a,b)=>b.home-a.home)[0]||{i:m.i,home:0,x:-9999};
 let mode='menu',level=MOODS[3],T=0,count=0,mice,cat,kit,cheese,items,bits,texts,spawnT,itemT,goldT,winner=-1;
 const fresh=(i,on=true)=>({i,bot:solo&&i>0||robo(i),thief:false,off:!on,x:on?i<2?905:845:-9999,y:on?i%2?730:250:-9999,vx:0,vy:0,kx:0,ky:0,face:-1,run:0,bag:[],pow:'',powT:0,lastPow:'',zoom:0,zc:0,camp:0,sw:0,up:0,takeT:0,punch:0,bt:0,home:0,inv:0,stun:0,dash:0,cool:0,fast:0,dep:0});
@@ -2616,7 +2617,7 @@ addEventListener('keyup',e=>{keys[e.code==='NumpadEnter'?'Enter':e.code]=false})
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play'&&!net.role)pause()});
 /* ---------- Two screens: one device runs the game (host), the other sends its thumb moves (guest) ---------- */
 const net={role:null,live:false,code:'',io:null,peer:null,seen:0,sent:0,slots:[],bots:[],slot:1,act:[0,1],full:new Map(),ev:[],en:0,le:-1,hits:0,zooms:0,down:0,cmds:0,cmd:'',tick:0,own:[0,0,0],mode:''};
-const VER=12,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
+const VER=13,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
 const ev=a=>{if(net.role==='host'&&net.live){net.ev.push([++net.en,performance.now(),...a]);if(net.ev.length>40)net.ev.shift()}};
 const KINDS=['norm','gold','cane','gift','super'],STATES=['nap','tired','prowl','alert','chase','crouch','leap','in','grab','out','flee'],num=(v,a=-1e4,b=1e4)=>Number.isFinite(+v)?clamp(+v,a,b):0,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,I=Math.round;
 let uid=0;const idOf=o=>o.id??=++uid;
@@ -2948,7 +2949,7 @@ function moveCat(k,dt){
   if(k.state==='prowl'||k.state==='chase'||k.state==='leap')for(const m of mice)
     if(!m.inv&&!safe(m)&&k.zone(m)&&hyp(m.x-k.x,m.y-k.y)<(k.big?50:37)){caught(m,k);break}
 }
-const DOOR=[1495,214]; // burglars climb down the chimney
+const DOOR=[1460,872]; // the burglars' little hole at the bottom of Grandma's house
 function nab(r,m){
   if(r.loot)toss(r.x,r.y,'norm',Math.PI,120,.35);
   r.loot=0;r.state='flee';say(m.x,m.y-70,'Gotcha, burglar!','#ffe28a');sfx('caught');spark(r.x,r.y,'#fff',10)}
@@ -3319,7 +3320,8 @@ function rooms(){
   g.fillStyle='#e9a86b';g.fillRect(1345,80,255,820);for(let j=0;j<20;j++){g.fillStyle=j%2?'#e3a064':'#ecae73';g.fillRect(1345,180+j*36,255,36)}
   g.fillStyle=th.w;g.fillRect(1345,80,255,104);for(let i=0;i<9;i++){el(1362+i*29,102+(i%2)*32,4,4,'#fff6')}g.fillStyle='#fff3dc';g.fillRect(1345,174,255,10);
   g.fillStyle='#341824';g.fillRect(1338,80,8,400);g.fillRect(1338,560,8,340);
-  el(1470,646,108,56,'#c67a4a');el(1468,640,108,56,th.b);el(1468,640,88,42,'#fff3dc');for(const x of[1402,1534])motif(th.m,x,640,13,th.a);
+  el(1462,586,108,56,'#c67a4a');el(1460,580,108,56,th.b);el(1460,580,88,42,'#fff3dc');for(const x of[1394,1526])motif(th.m,x,580,13,th.a);
+  el(1460,874,37,15,'#b9743f');el(1460,872,35,14,'#8a5230');el(1460,873,28,10,'#2a1220');el(1460,877,22,5,'#43203a');
   // fireplace
   rr(1420,108,150,98,8,'#7a3b3f');for(let j=0;j<4;j++)for(let i=0;i<4;i++)rr(1424+i*37-(j%2)*4,112+j*24,33,20,3,'#8f4a4a');rr(1408,98,174,15,5,'#fff3dc');pa('M1458 206 V158 Q1495 126 1532 158 V206Z','#2a1220');
   for(const[x,c]of[[1430,th.a],[1560,th.c]]){if(th.m==='flake'){pa(`M${x-8} 113 h16 v24 q12 3 10 12 q-3 7 -16 5 q-12 -2 -10 -12Z`,x<1500?th.b:c);rr(x-10,111,20,8,3,'#fff')}else{ln(`M${x} 113 V126`,'#fff3dc',2);motif(th.m,x,138,15,c)}}
@@ -3379,10 +3381,10 @@ function draw(){
   for(const n in F){const[x,y,w,h]=F[n],see=n==='table'&&mice.some(m=>m.under);
     L.push([n==='table'?604:y-14,()=>{g.globalAlpha=see?.5:1;g.drawImage(spr[n],x,y-h,w,h);g.globalAlpha=1;
       if(n==='tree'&&th.ctr==='xmas')LAMPS.forEach(([a,b],i)=>{const o=calm?1:.5+.5*Math.sin(T*3+i*2);g.globalAlpha=.35+.65*o;el(200+a,346+b+6,5,5,['#ff6b5c','#ffe07a','#9ff0cf'][i%3]);g.globalAlpha=1})}])}
-  L.push([646,()=>{ // Grandma Mouse, rocking on her carpet
-    const q=calm?0:Math.sin(T*1.6)*.05;g.save();g.translate(1476,650);g.rotate(q);ln('M-52 -4 Q0 12 52 -4','#6b3f2a',9);rr(24,-112,16,106,6,'#7d4a2e');rr(-36,-34,72,14,6,'#7d4a2e');ln('M-28 -24 L-34 0 M28 -24 L34 0','#6b3f2a',8);
+  L.push([586,()=>{ // Grandma Mouse, rocking on her carpet
+    const q=calm?0:Math.sin(T*1.6)*.05;g.save();g.translate(1468,590);g.rotate(q);ln('M-52 -4 Q0 12 52 -4','#6b3f2a',9);rr(24,-112,16,106,6,'#7d4a2e');rr(-36,-34,72,14,6,'#7d4a2e');ln('M-28 -24 L-34 0 M28 -24 L34 0','#6b3f2a',8);
     at(8,-30,-1.35,1.35,()=>{mouse({fur:'#cfc6cf',dark:'#a79ca9',glasses:true,shut:gran<=0&&T%7<3});pa('M-24 -10 Q-18 -32 6 -30 Q18 -22 14 -6 Q-6 4 -24 -10Z','#8b5aa6');ln('M-16 -10 Q-4 0 12 -8','#ffd9c8',3)});g.restore();
-    if(gran>0||winner>=0){rr(1392,506,172,42,14,'#fff3dc');pa('M1440 546 l4 18 16 -18Z','#fff3dc');tx(granny||'What a mouse!',1478,528,20,'#3a1a2e')}}]);
+    if(gran>0||winner>=0){rr(1384,446,172,42,14,'#fff3dc');pa('M1432 486 l4 18 16 -18Z','#fff3dc');tx(granny||'What a mouse!',1470,468,20,'#3a1a2e')}}]);
   for(const c of cheese)L.push([c.y,()=>{const q=looks(c.k),z=q==='cane'?1.75:q==='gold'?1.25:q==='super'?1.45:c.k==='gift'?1.2:1;el(c.x+3,c.y+13*z,19*z,6*z,'#0004');if(q==='gold'||q==='cane')glow(c.x,c.y,62,q==='gold'?'#ffe07acc':'#ffffff88');
     if(q==='super')glow(c.x,c.y,84,'#5cb8ffee');const b=c.z+(calm?0:Math.sin(c.t*4)*2+2);if(c.life<3&&c.life*6%2<1)g.globalAlpha=.4;at(c.x,c.y-b,z,z,()=>wedge(c.k));if(c.k==='sack')tx(c.v,c.x,c.y-46-b,28,'#fff3dc');g.globalAlpha=1}]);
   for(const r of robs)if(!(r.wait>0))L.push([r.y,()=>{el(r.x,r.y+3,30,8,'#0005');at(r.x,r.y,r.face*1.1,1.1,()=>mouse({fur:'#5d5566',dark:'#3b3444',mask:true,sack:Math.min(6,r.loot&&1+r.loot/5),run:r.run}));if(r.state==='in'||r.state==='grab')tx('!',r.x,r.y-84,40,'#ff6b5c')}]);
@@ -3574,7 +3576,7 @@ function portrait(){ // your own mouse on the start screen
   for(let i=0;i<9;i++)motif(th.m,22+i*32,26+(i%2)*28,8,'#ffffff2e');el(150,159,92,13,'#0003');el(150,154,84,14,col);el(150,151,70,9.5,'#fff3dc');
   for(const[x,y]of[[98,148],[113,152],[194,151],[208,147]])at(x,y,.55,.55,()=>wedge('norm'));
   at(148,150,1.55,1.55,()=>mouse({fur:LOOK[0][0],dark:LOOK[0][1],hat:col,scarf:LOOK[0][2],run:0}));g=o}
-function setTheme(k){if(k!==holKey){holKey=k;th=HOL[k];POW.theme=[th.sp[0],th.a];FX.theme=th.sp[2];dress();for(const i of['ttl','winT']){$(i).style.color=th.ti;$(i).style.fontFamily=th.font?th.font+',"Baloo 2",cursive':'"Baloo 2",sans-serif'}cv.width=1;resize()}};
+function setTheme(k){if(k!==holKey){holKey=k;th=HOL[k];POW.theme=[th.sp[0],th.a];FX.theme=th.sp[2];dress();for(const i of['ttl','winT']){$(i).style.color=th.ti;$(i).style.fontFamily=th.font?th.font+',"Baloo 2",cursive':'"Baloo 2",sans-serif'}resize(true)}};
 $('menu').addEventListener('change',()=>{const was=solo+'/'+bots;choose();if(was!==solo+'/'+bots)reset();level=MOODS[pick]||level});
 function menu(){halfway();choose();reset();count=0;show('menu')}
 function pause(){show('pause');$('bResume').focus()}
@@ -3623,8 +3625,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s){
   if(Object.hasOwn(HOL,s.hol))$('hol').value=s.hol;if(s.sound===false){sound=false;soundIcon()}}}catch{}
 dress();menu();resize();invite();upload();addEventListener('hashchange',invite);if(matchMedia('(pointer:coarse)').matches)touchOn();
 const ro=new ResizeObserver(()=>{resize();place()});ro.observe(cv);
-document.fonts?.ready.then(()=>{cv.width=1;resize()});
-document.fonts?.load('800 20px "Baloo 2"').then(()=>{cv.width=1;resize()}).catch(()=>{});
+document.fonts?.ready.then(()=>{resize(true)});
+document.fonts?.load('800 20px "Baloo 2"').then(()=>{resize(true)}).catch(()=>{});
 self.game={POW,net,cam,get s(){return{th,mode,mice,cat,kit,cheese,items,wins,count,T,best,robs,left,level}},set left(v){left=v},tick,win};
 requestAnimationFrame(frame);
 }
