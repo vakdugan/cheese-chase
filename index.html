@@ -2431,7 +2431,7 @@ kbd{font:700 15px "Baloo 2",sans-serif;background:#fff;color:var(--ink);border-r
 <div class="hd"><div class="flags" id="flags" aria-hidden="true"></div><h1 id="ttl">Christmas cheese chase</h1></div>
 <div class="tabs" role="radiogroup" aria-label="How do you want to play?"><label><input type="radio" name="pl" id="pl1" value="1" checked><b>Play solo</b><span>You against computer mice</span></label><label><input type="radio" name="pl" id="pl3" value="3"><b>Multiplayer</b><span>Up to 4 players, each on their own screen</span></label></div>
 <div class="cols">
-<section class="me" id="card-nn"><canvas id="av" width="600" height="300" role="img" aria-label="Your mouse"></canvas>
+<section class="me" id="card-nn"><canvas id="av" width="600" height="350" role="img" aria-label="Your mouse"></canvas>
 <div class="fld"><label for="nn">Your name</label><input id="nn" maxlength="16" autocomplete="off"></div>
 <div class="two"><button type="button" class="soft" id="bName">Name generator</button><label class="soft pickc" for="hue"><input type="color" id="hue"><span>Your color</span></label></div>
 </section>
@@ -2466,7 +2466,7 @@ const WALLS=[[-60,0,88,900],[0,0,1600,190],[0,872,1600,90],[1574,0,90,900],
  [962,180,38,30],[962,290,38,400],[962,770,38,110],
  [1000,180,310,25],[1000,775,310,110],[1080,295,150,180],[1080,565,150,120],
  [1310,180,35,300],[1310,560,35,320]];
-const FURN={tree:[140,300,120,50],sofa:[420,190,270,95],chair:[775,335,120,85],giftsA:[80,600,120,75],giftsB:[700,800,120,60],rocker:[1455,470,110,70]};
+const FURN={tree:[140,300,120,50],sofa:[420,190,270,95],chair:[775,335,120,85],giftsA:[80,600,120,75],giftsB:[700,800,120,60],rocker:[1428,600,96,48]};
 const TABLE=[420,500,280,105];
 const MOUSE_S=[...WALLS,...Object.values(FURN)];
 const CAT_S=[...MOUSE_S,TABLE,[945,0,60,900]];
@@ -2571,12 +2571,12 @@ const FIRST='Sir,Captain,Princess,Professor,Wobbly,Giggly,Sneaky,Bouncy,Stinky,T
 const any=a=>a[Math.random()*a.length|0];
 function silly(){let n;do n=any(FIRST)+' '+any(LAST);while(n.length>NL);return n}
 const RUDE=/f+u+c+k|sh[i1!]+t|b[i1!]+tch|a+s+s+h+o+l|\b(ass|cunt|dick|cock|porn|sexy?)\b|n[i1!]gg|\bfag/i,tidy=n=>{n=String(n??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,NL);return RUDE.test(n)?'Silly Mouse':n};
-const HOME=[[1425,350],[1425,760],[1512,372],[1512,735]];
+const HOME=[[1460,370],[1460,790],[1514,430],[1514,752]];
 const LOOK=[['#b9b3c4','#8a8399','#fff3dc','#8a5fc4','#5b3a8c'],['#c99a6b','#9c6f47','#ffd35c','#5fa84a','#3b7a34'],['#f3e8d8','#cbb79d','#ff9a5c','#3b8fd0','#24608f'],['#857b90','#5b5266','#9ff0a8','#d0608a','#8f3a5c']]; // fur, shadow, scarf, monster fur, monster shadow
 let plates=[0,1],plan='';
 const active=()=>solo?[0,1,2,3].slice(0,bots+1):net.role==='host'?[0,...[1,2,3].filter(i=>net.slots[i])]:net.role==='guest'?net.act:[0,1,2,3];
 function layout(){ // one plate for each mouse that is playing; three or four plates sit a little closer together
-  plates=active();const k=plates.join();if(k===plan)return;plan=k;const four=plates.some(i=>i>1);HOME[0]=four?[1403,318]:[1425,350];HOME[1]=four?[1403,790]:[1425,760];cv.width=1;resize()}
+  plates=active();const k=plates.join();if(k===plan)return;plan=k;const four=plates.some(i=>i>1);HOME[0]=four?[1405,360]:[1460,370];HOME[1]=four?[1405,802]:[1460,790];cv.width=1;resize()}
 const crowd=()=>plates.length>2,others=m=>mice.filter(o=>o!==m&&!o.off),rich=m=>others(m).sort((a,b)=>b.home-a.home)[0]||{i:m.i,home:0,x:-9999};
 let mode='menu',level=MOODS[3],T=0,count=0,mice,cat,kit,cheese,items,bits,texts,spawnT,itemT,goldT,winner=-1;
 const fresh=(i,on=true)=>({i,bot:solo&&i>0,thief:false,off:!on,x:on?i<2?905:845:-9999,y:on?i%2?730:250:-9999,vx:0,vy:0,kx:0,ky:0,face:-1,run:0,bag:[],pow:'',powT:0,lastPow:'',zoom:0,zc:0,camp:0,sw:0,up:0,takeT:0,punch:0,bt:0,home:0,inv:0,stun:0,dash:0,cool:0,fast:0,dep:0});
@@ -2614,7 +2614,7 @@ addEventListener('keyup',e=>{keys[e.code==='NumpadEnter'?'Enter':e.code]=false})
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play'&&!net.role)pause()});
 /* ---------- Two screens: one device runs the game (host), the other sends its thumb moves (guest) ---------- */
 const net={role:null,live:false,code:'',io:null,peer:null,seen:0,sent:0,slots:[],slot:1,act:[0,1],full:new Map(),ev:[],en:0,le:-1,hits:0,zooms:0,down:0,cmds:0,cmd:'',tick:0,own:[0,0,0],mode:''};
-const VER=8,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
+const VER=9,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
 const ev=a=>{if(net.role==='host'&&net.live){net.ev.push([++net.en,performance.now(),...a]);if(net.ev.length>40)net.ev.shift()}};
 const KINDS=['norm','gold','cane','gift','super'],STATES=['nap','tired','prowl','alert','chase','crouch','leap','in','grab','out','flee'],num=(v,a=-1e4,b=1e4)=>Number.isFinite(+v)?clamp(+v,a,b):0,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,I=Math.round;
 let uid=0;const idOf=o=>o.id??=++uid;
@@ -2933,7 +2933,7 @@ function moveCat(k,dt){
   if(k.state==='prowl'||k.state==='chase'||k.state==='leap')for(const m of mice)
     if(!m.inv&&!safe(m)&&k.zone(m)&&hyp(m.x-k.x,m.y-k.y)<(k.big?50:37)){caught(m,k);break}
 }
-const DOOR=[1550,612];
+const DOOR=[1495,214]; // burglars climb down the chimney
 function nab(r,m){
   if(r.loot)toss(r.x,r.y,'norm',Math.PI,120,.35);
   r.loot=0;r.state='flee';say(m.x,m.y-70,'Gotcha, burglar!','#ffe28a');sfx('caught');spark(r.x,r.y,'#fff',10)}
@@ -3252,13 +3252,12 @@ function rooms(){
   g.fillStyle='#e9a86b';g.fillRect(1345,80,255,820);for(let j=0;j<20;j++){g.fillStyle=j%2?'#e3a064':'#ecae73';g.fillRect(1345,180+j*36,255,36)}
   g.fillStyle=th.w;g.fillRect(1345,80,255,104);for(let i=0;i<9;i++){el(1362+i*29,102+(i%2)*32,4,4,'#fff6')}g.fillStyle='#fff3dc';g.fillRect(1345,174,255,10);
   g.fillStyle='#341824';g.fillRect(1338,80,8,400);g.fillRect(1338,560,8,340);
-  el(1462,615,104,56,'#c67a4a');el(1460,610,104,56,th.b);el(1460,610,84,42,'#fff3dc');motif(th.m,1460,610,26,th.a);
+  el(1470,646,108,56,'#c67a4a');el(1468,640,108,56,th.b);el(1468,640,88,42,'#fff3dc');for(const x of[1402,1534])motif(th.m,x,640,13,th.a);
   // fireplace
   rr(1420,108,150,98,8,'#7a3b3f');for(let j=0;j<4;j++)for(let i=0;i<4;i++)rr(1424+i*37-(j%2)*4,112+j*24,33,20,3,'#8f4a4a');rr(1408,98,174,15,5,'#fff3dc');pa('M1458 206 V158 Q1495 126 1532 158 V206Z','#2a1220');
   for(const[x,c]of[[1430,th.a],[1560,th.c]]){if(th.m==='flake'){pa(`M${x-8} 113 h16 v24 q12 3 10 12 q-3 7 -16 5 q-12 -2 -10 -12Z`,x<1500?th.b:c);rr(x-10,111,20,8,3,'#fff')}else{ln(`M${x} 113 V126`,'#fff3dc',2);motif(th.m,x,138,15,c)}}
   // home cheese mats
   for(const i of plates){const[x,y]=HOME[i],k=crowd()?.82:1;el(x+3,y+12,64*k,24*k,'#0003');el(x,y+8,64*k,24*k,COL[i]);el(x,y+6,52*k,18*k,'#fff3dc')}
-  rr(1556,566,30,88,14,'#7d4a2e');rr(1562,574,30,78,13,'#2a1220'); // the burglars' way in
   // light and dark
   g.globalCompositeOperation='multiply';g.fillStyle='#b99ac4';g.fillRect(0,80,1346,820);g.globalCompositeOperation='screen';
   glow(200,300,430,'#ff9a5c66');glow(560,560,300,'#ff9a5c22');glow(1155,520,300,'#ffb86a33');glow(1495,220,420,'#ffb04a55');g.globalCompositeOperation='source-over';
@@ -3311,10 +3310,10 @@ function draw(){
   for(const n in F){const[x,y,w,h]=F[n],see=n==='table'&&mice.some(m=>m.under);
     L.push([n==='table'?604:y-14,()=>{g.globalAlpha=see?.5:1;g.drawImage(spr[n],x,y-h,w,h);g.globalAlpha=1;
       if(n==='tree'&&th.ctr==='xmas')LAMPS.forEach(([a,b],i)=>{const o=calm?1:.5+.5*Math.sin(T*3+i*2);g.globalAlpha=.35+.65*o;el(200+a,346+b+6,5,5,['#ff6b5c','#ffe07a','#9ff0cf'][i%3]);g.globalAlpha=1})}])}
-  L.push([536,()=>{ // Grandma Mouse
-    const q=calm?0:Math.sin(T*1.6)*.05;g.save();g.translate(1510,540);g.rotate(q);ln('M-52 -4 Q0 12 52 -4','#6b3f2a',9);rr(24,-112,16,106,6,'#7d4a2e');rr(-36,-34,72,14,6,'#7d4a2e');ln('M-28 -24 L-34 0 M28 -24 L34 0','#6b3f2a',8);
+  L.push([646,()=>{ // Grandma Mouse, rocking on her carpet
+    const q=calm?0:Math.sin(T*1.6)*.05;g.save();g.translate(1476,650);g.rotate(q);ln('M-52 -4 Q0 12 52 -4','#6b3f2a',9);rr(24,-112,16,106,6,'#7d4a2e');rr(-36,-34,72,14,6,'#7d4a2e');ln('M-28 -24 L-34 0 M28 -24 L34 0','#6b3f2a',8);
     at(8,-30,-1.35,1.35,()=>{mouse({fur:'#cfc6cf',dark:'#a79ca9',glasses:true,shut:gran<=0&&T%7<3});pa('M-24 -10 Q-18 -32 6 -30 Q18 -22 14 -6 Q-6 4 -24 -10Z','#8b5aa6');ln('M-16 -10 Q-4 0 12 -8','#ffd9c8',3)});g.restore();
-    if(gran>0||winner>=0){rr(1352,404,166,42,14,'#fff3dc');pa('M1470 444 l16 16 4 -18Z','#fff3dc');tx(granny||'What a mouse!',1435,426,20,'#3a1a2e')}}]);
+    if(gran>0||winner>=0){rr(1392,506,172,42,14,'#fff3dc');pa('M1440 546 l4 18 16 -18Z','#fff3dc');tx(granny||'What a mouse!',1478,528,20,'#3a1a2e')}}]);
   for(const c of cheese)L.push([c.y,()=>{const q=looks(c.k),z=q==='cane'?1.75:q==='gold'?1.25:q==='super'?1.45:c.k==='gift'?1.2:1;el(c.x+3,c.y+13*z,19*z,6*z,'#0004');if(q==='gold'||q==='cane')glow(c.x,c.y,62,q==='gold'?'#ffe07acc':'#ffffff88');
     if(q==='super')glow(c.x,c.y,84,'#5cb8ffee');const b=c.z+(calm?0:Math.sin(c.t*4)*2+2);if(c.life<3&&c.life*6%2<1)g.globalAlpha=.4;at(c.x,c.y-b,z,z,()=>wedge(c.k));if(c.k==='sack')tx(c.v,c.x,c.y-46-b,28,'#fff3dc');g.globalAlpha=1}]);
   for(const r of robs)if(!(r.wait>0))L.push([r.y,()=>{el(r.x,r.y+3,30,8,'#0005');at(r.x,r.y,r.face*1.1,1.1,()=>mouse({fur:'#5d5566',dark:'#3b3444',mask:true,sack:Math.min(6,r.loot&&1+r.loot/5),run:r.run}));if(r.state==='in'||r.state==='grab')tx('!',r.x,r.y-84,40,'#ff6b5c')}]);
@@ -3340,7 +3339,7 @@ function draw(){
     if(m.pow==='fly')at(m.x+m.face*6,m.y-up,m.face,1,()=>wing('#d5d9ee'));
     if(m.pow==='pockets'||art==='worker')at(m.x-m.face*14,m.y,m.face,1,()=>{el(-10,-26,27,25,'#17604a');el(-15,-31,17,15,'#227a5e');ln('M-30 -46 Q-10 -56 10 -44','#ffd35c',5)});
     at(m.x,m.y-up,m.face*1.15*z,1.15*z,()=>mouse({fur:LOOK[m.i][art==='monster'?3:0],dark:LOOK[m.i][art==='monster'?4:1],hat:COL[m.i],scarf:LOOK[m.i][2],run:m.run,stack:m.bag,shut:m.stun>0,wear:art}));
-    m.tag=m.y-up-Math.max(80,m.bag.length?52+m.bag.length*(m.bag.length>5?8:13):0)*1.15*z-(m.pow==='big'?0:TALE.includes(m.pow)&&m.bag.length<4?24:4);
+    m.tag=m.y-up-Math.max(['witch','bunny','party','lep','stove','uncle'].includes(th.hat)?93:80,m.bag.length?52+m.bag.length*(m.bag.length>5?8:13):0)*1.15*z-(m.pow==='big'?0:TALE.includes(m.pow)&&m.bag.length<4?24:4);
     if(m.pow==='fly'||art==='wings')at(m.x,m.y-up,m.face,1,()=>wing('#ffffff'));
     if(art==='king')at(m.x,m.y-up,m.face,1,()=>{ln('M54 0 L60 -46','#e59a12',6);el(61,-52,9,9,'#ffd35c');el(61,-52,4.5,4.5,'#ff6b5c')});
     if(art==='nut')at(m.x,m.y-up,m.face,1,()=>{const j=calm?0:Math.sin(T*9)*3;ln(`M36 -12 L${64+j} ${-44-j}`,'#e8e2d2',6);ln(`M31 -20 L43 -10`,'#ffd35c',6);el(35,-10,5,5,'#fff')});
@@ -3476,10 +3475,10 @@ const wear=()=>{$('card-nn').style.background=dark($('hue').value);if(net.role)r
 const choose=()=>{wear();pick=+$('lv').value;mins=+$('mn').value;const was=solo+'/'+bots;solo=$('pl1').checked;bots=solo?picked('bots'):0;diff=picked('diff');app.classList.toggle('net',$('pl3').checked);if($('pl3').checked)findGames();goal=solo&&!bots?0:+$('gl').value;ctl=$('ct').value;app.classList.toggle('alone',solo&&!bots);app.classList.toggle('finger',ctl==='finger');setTheme($('hol').value)};
 function dress(){$('ttl').textContent=th.n+' cheese chase';for(const[k,v]of[['w',dark(th.w)],['a',th.a],['b',th.b],['c',th.c]])app.style.setProperty('--'+k,v);$('flags').innerHTML=Array.from({length:44},(_,i)=>`<i style="background:${[th.a,'#fff3dc',th.c,th.b][i%4]}"></i>`).join('')}
 function portrait(){ // your own mouse on the start screen
-  const c=$('av'),o=g;g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,150);const col=okHex($('hue').value)?$('hue').value:'#d32f3c';
-  for(let i=0;i<9;i++)motif(th.m,22+i*32,22+(i%2)*26,8,'#ffffff2e');el(150,133,96,14,'#0003');el(150,128,88,15,col);el(150,125,74,10,'#fff3dc');
-  for(const[x,y]of[[96,122],[112,126],[196,125],[211,121]])at(x,y,.55,.55,()=>wedge('norm'));
-  at(146,124,1.75,1.75,()=>mouse({fur:LOOK[0][0],dark:LOOK[0][1],hat:col,scarf:LOOK[0][2],run:0}));g=o}
+  const c=$('av'),o=g;g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,175);const col=okHex($('hue').value)?$('hue').value:'#d32f3c';
+  for(let i=0;i<9;i++)motif(th.m,22+i*32,26+(i%2)*28,8,'#ffffff2e');el(150,159,92,13,'#0003');el(150,154,84,14,col);el(150,151,70,9.5,'#fff3dc');
+  for(const[x,y]of[[98,148],[113,152],[194,151],[208,147]])at(x,y,.55,.55,()=>wedge('norm'));
+  at(148,150,1.55,1.55,()=>mouse({fur:LOOK[0][0],dark:LOOK[0][1],hat:col,scarf:LOOK[0][2],run:0}));g=o}
 function setTheme(k){if(k!==holKey){holKey=k;th=HOL[k];POW.theme=[th.sp[0],th.a];FX.theme=th.sp[2];dress();for(const i of['ttl','winT']){$(i).style.color=th.ti;$(i).style.fontFamily=th.font?th.font+',"Baloo 2",cursive':'"Baloo 2",sans-serif'}cv.width=1;resize()}};
 $('menu').addEventListener('change',()=>{const was=solo+'/'+bots;choose();if(was!==solo+'/'+bots)reset();level=MOODS[pick]||level});
 function menu(){choose();reset();count=0;show('menu')}
