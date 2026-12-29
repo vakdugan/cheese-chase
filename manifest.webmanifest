@@ -1,6 +1,6 @@
 {
- "name": "Christmas Cheese Chase",
- "short_name": "Cheese Chase",
+ "name": "Cheese Bandits",
+ "short_name": "Cheese Bandits",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
