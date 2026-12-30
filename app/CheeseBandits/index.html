@@ -7109,20 +7109,21 @@ function onMsg(d,from){
 const watchOnly=w=>{net.watch=w;net.wAt=performance.now();net.sent=0;if(w)net.slot=-1;else net.crowd=false;fanBar()};
 function netFrame(now){
   if(!net.role||!net.io)return;
+  const gap=net.last?now-net.last:0;net.last=now;if(gap>2000){for(const c of[...net.slots,...net.fans.values()])if(c)c.seen+=gap;if(net.seen)net.seen+=gap} // I was away, not they
   if(now-net.sent>=(net.watch&&net.live?700:50)){net.sent=now;
     net.io.send(net.role==='host'?snapshot():{v:VER,n:++net.tick,nm:$('nn').value,cl:$('hue').value,wc:net.want||undefined,x:r2(net.own[0]),y:r2(net.own[1]),d:net.down,h:net.hits,z:net.zooms,c:net.cmds,k:net.cmd,w:net.watch?1:undefined})}
   if(net.watch!==app.classList.contains('watching')||net.watch&&net.tick%2)fanBar();
-  if(net.role==='guest'){const age=net.seen?now-net.seen:0;$('wait').hidden=!net.live||age<2500;$('wait').textContent=`Waiting for ${names[0]}…`;if(age>45000)leave('The other device is gone. Start a new game to play again.');return}
+  if(net.role==='guest'){if(!net.seen){seek(now);return}const age=now-net.seen;if(!net.live){if(age>6e5)return leave('The other device is gone. Start a new game to play again.');if(age>8000)$('lmsg').textContent=`Waiting for ${names[0]} to come back to the game screen…`;return}$('wait').hidden=!net.live||age<2500;$('wait').textContent=`Waiting for ${names[0]}…`;if(age>45000)leave('The other device is gone. Start a new game to play again.');return}
   for(const[k,t]of net.full)if(now-t>4000)net.full.delete(k);for(const[k,f]of net.fans)if(now-f.seen>30000){net.fans.delete(k);roster()}
   let slow='';net.slots.forEach((c,i)=>{if(!c)return;const age=now-c.seen;if(age>30000)dropSlot(i,'is gone');else if(age>2500)slow=c.name||names[i]});
   $('wait').hidden=!net.live||!slow;if(slow)$('wait').textContent=`Waiting for ${slow}…`}
 function dropSlot(i,why){const n=names[i];net.slots[i]=null;if(net.live){if(!net.slots.some(Boolean)&&!fill)return leave(`${n} ${why}.`);seatBots();mice[i]=fresh(i,active().includes(i));layout();say(845,470,`${n} ${why}`)}roster()}
 function seatBots(){if(net.role!=='host')return;const h=[...COL];for(const i of[1,2,3])if(robo(i)){const o=active().filter(k=>k<i||net.slots[k]).filter(k=>k!==i);names[i]=uniq(foes[i-1],o.map(k=>names[k]));h[i]=apart(h[i],o.map(k=>h[k]))}paint(h)}
 const roster=()=>{if(net.role==='host'){const max=3-net.slots.filter(Boolean).length;if(!net.live)fill=Math.min(fill,max);for(const n of[1,2,3])$('fill'+n).disabled=n>max;$('fill'+Math.min(fill,max)).checked=true;$('fillt').textContent=max?`Add computer mice (up to ${max})`:'All 4 places are taken'}seatBots();swatches();const robot=i=>net.role==='host'?robo(i):net.bots.includes(i);$('lbots').hidden=net.role!=='host';$('ldiff').hidden=!fill;const A=active();$('lwho').replaceChildren(...A.map(i=>{const e=document.createElement('span'),d=document.createElement('i');d.style.background=COL[i];e.append(d,names[i]+(i===me()?' (you)':robot(i)?' (computer)':''));return e}));$('bStart').hidden=net.role!=='host';$('bStart').disabled=A.length<2;const F=net.role==='host'?[...net.fans.values()].map(f=>f.name):net.fa;$('lfans').hidden=!F.length;$('lfans').textContent=`Watching: ${F.join(', ')}`;$('lcol').hidden=net.watch;$('bSwap').hidden=net.role!=='guest';$('bSwap').textContent=net.watch?'Play too':'Just watch';$('bSwap').disabled=net.watch&&!net.room;
-  if(net.role==='host'){$('lmsg').textContent=A.length<2?'Waiting for players to join…':A.length<4?'Press Start when everyone is here. Up to 4 can play.':'All 4 players are here!';net.io?.open?.(A.length<4)}};
+  if(net.role==='host'){$('lmsg').textContent=A.length<2?'Waiting for players to join… After sending the link, come back to this screen.':A.length<4?'Press Start when everyone is here. Up to 4 can play.':'All 4 players are here!';net.io?.open?.(A.length<4)}};
 function leave(msg=''){halfway();const io=net.io,r=net.role;net.fans.clear();Object.assign(net,{role:null,live:false,io:null,peer:null,watch:false,crowd:false,fa:[],slots:[],seen:0,le:-1,mode:'',own:[0,0,0],down:0,ev:[]});
   if(io){try{io.send(r==='host'?{v:VER,m:'quit',n:-1}:{v:VER,bye:1})}catch{}setTimeout(()=>io.close(),600)}
-  $('lobby').hidden=$('wait').hidden=true;uninvite();fanBar();menu();$('netmsg').textContent=msg}
+  $('lobby').hidden=$('wait').hidden=true;keepRoom();uninvite();fanBar();menu();$('netmsg').textContent=msg}
 const inviteURL=()=>'https://vakdugan.github.io/cheese-chase/'+'#'+net.code;
 function invite(){const m=/^#(\d{4})$/.exec(location.hash);if(!self.WEB||!m||net.role)return;$('pl3').checked=true;$('jc').value=m[1];app.classList.add('invite');choose();$('netmsg').textContent='You are invited to play! Type your name and press Join, or Watch to only look on.'}
 function uninvite(){app.classList.remove('invite');if(self.WEB&&location.hash)history.replaceState(null,'',location.pathname)}
@@ -7130,13 +7131,19 @@ function showInvite(){const on=!!(self.WEB&&self.qrcode&&net.role==='host');$('q
   const q=self.qrcode(0,'M');q.addData(inviteURL());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:12,scalable:true});$('bShare').textContent='Send the link';
   $('lhelp').innerHTML='Point the other device\'s <b>camera</b> at this square and open the link. Or open this same page there, pick <b>Multiplayer</b> and type the number.'}
 const newCode=()=>String(1000+Math.floor(Math.random()*9000));
+/* a phone may throw the page away while its owner sends the link: remember the open game for a while, to open it again under the same number */
+const keepRoom=()=>{try{if(net.role==='host'&&!net.live&&net.io?.card)sessionStorage.setItem('cheeseRoom',JSON.stringify({...net.io.card(),code:net.code,fill,at:Date.now()}));else sessionStorage.removeItem('cheeseRoom')}catch{}};
+function reopen(){if(!self.WEB||location.hash)return;let r;try{r=JSON.parse(sessionStorage.getItem('cheeseRoom'));sessionStorage.removeItem('cheeseRoom')}catch{}if(!r||!/^\d{4}$/.test(r.code)||Date.now()-r.at>9e5)return;net.kept=r;fill=clamp(r.fill|0,0,3);$('pl3').checked=true;choose();connect('host',r.code)}
+/* no sign of the game yet */
+function seek(now){const t=now-net.t0,far=net.io.waiting||t>12000;if(t>6e5)return leave(`No game found with the number ${net.code}.`);
+  const say=!far?'Looking for the game…':t<25000?`Game ${net.code} is not open right now. Keep this screen open: you join by yourself as soon as it is.`:`Still waiting for game ${net.code}. The other person should go back to the game screen. If that does not help, they reload the page and start a new game.`;if($('lmsg').textContent!==say)$('lmsg').textContent=say}
 async function connect(role,code,watch=false){
-  startAudio();save();$('netmsg').textContent='';Object.assign(net,{role,live:false,peer:null,slots:[],slot:watch?-1:1,watch,crowd:false,fa:[],wAt:performance.now(),room:0,act:[0,1],seen:0,code,sent:0,le:-1,tick:0,hits:0,zooms:0,cmds:0,mode:''});net.full.clear();net.fans.clear();gazeI=0;$('lfans').hidden=$('bSwap').hidden=true;$('lcol').hidden=watch;wins.fill(0);net.want='';net.gone=new Set();if(role==='host')paint([$('hue').value]);const mine=net.run={};
+  startAudio();save();$('netmsg').textContent='';Object.assign(net,{role,live:false,peer:null,slots:[],slot:watch?-1:1,watch,crowd:false,fa:[],wAt:performance.now(),room:0,act:[0,1],seen:0,code,sent:0,le:-1,tick:0,hits:0,zooms:0,cmds:0,mode:'',t0:performance.now(),last:0});net.full.clear();net.fans.clear();gazeI=0;$('lfans').hidden=$('bSwap').hidden=true;$('lcol').hidden=watch;wins.fill(0);net.want='';net.gone=new Set();if(role==='host')paint([$('hue').value]);const mine=net.run={};
   names[0]=tidy($('nn').value)||silly();
   $('lt').textContent=role==='host'?'Your game number':'Joining game';$('lcode').textContent=code;$('qr').hidden=$('bShare').hidden=true;$('lmsg').textContent='Connecting…';$('lhelp').hidden=role!=='host';$('bStart').hidden=true;$('lwho').replaceChildren();$('menu').hidden=true;$('lobby').hidden=false;
   try{const io=await(self.WEB?peerIO:roomIO)(role,code,onMsg,m=>{if(net.run===mine&&net.role)leave(m)});
     if(net.run!==mine||!net.role)return io.close();net.io=io;net.bots=[];$('lbots').hidden=true;$('lcode').textContent=net.code;showInvite();if(role==='host'){$('fdiff'+diff).checked=true;roster()}else $('lmsg').textContent='Looking for the game…';
-    if(role==='guest')setTimeout(()=>{if(net.run===mine&&net.role==='guest'&&!net.seen)leave(`No game found with the number ${code}. Check the number and that the other screen still shows it.`)},15000)}
+    keepRoom()}
   catch(e){if(net.run===mine&&net.role)leave(e.message==='signin'?'This device cannot connect. Open the game while signed in to Claude, with the account that made it.':'Could not connect. Check the internet and try again.')}}
 /* Way 1: Claude's own live room, for people signed in to Claude */
 let lobbyRoom=null;
@@ -7153,9 +7160,11 @@ async function findGames(){ // games that are waiting right now show up as butto
    or where, the direct line does not work. Every room is one 4-digit code. */
 const MEET=self.CHEESE_PLAY||'wss://play.cheese-bandits.workers.dev';
 function peerIO(role,code,on,lost){return new Promise((ok,no)=>{
-  const host=role==='host',mine=secret().slice(0,12),key=secret(),R=new Map();let ws,dead=false,done=false,tries=0,again=700,beat=0;
+  const host=role==='host',mine=host&&net.kept?.id||secret().slice(0,12),key=host&&net.kept?.key||secret(),R=new Map();let ws,dead=false,done=false,tries=0,again=700,beat=0,heard=0;net.kept=null;
   const io={send(d){const s=JSON.stringify(d),far=[];for(const p of R.values())if(p.dc?.readyState==='open'){if(p.dc.bufferedAmount<2e5)try{p.dc.send(s)}catch{}}else far.push(p.id);if(far.length)post(far.length>1?far:far[0],{d})},
-    close(){dead=true;clearInterval(beat);const w=ws;setTimeout(()=>{for(const p of R.values())hang(p);R.clear();try{w?.close()}catch{}},50)},id:host?null:()=>mine,get way(){return[...R.values()].map(p=>p.dc?.readyState==='open'?'direct':'room')}};
+    close(){dead=true;clearInterval(beat);const w=ws;setTimeout(()=>{for(const p of R.values())hang(p);R.clear();try{w?.close()}catch{}},50)},id:host?null:()=>mine,waiting:false,card:()=>({id:mine,key}),
+    // the screen is back from another app: phones quietly cut the line meanwhile, so test it and call again
+    wake(){if(dead)return;const w=ws;if(!w||w.readyState>1){dial();return}if(w.readyState===1){const t=performance.now();try{w.send('p')}catch{}setTimeout(()=>{if(!dead&&w===ws&&heard<t){dial();try{w.close()}catch{}}},2500)}},get way(){return[...R.values()].map(p=>p.dc?.readyState==='open'?'direct':'room')}};
   const post=(to,o)=>{if(ws?.readyState===1&&ws.bufferedAmount<2e5)ws.send(JSON.stringify({to,...o}))},hang=p=>{try{p.pc?.close()}catch{}p.pc=p.dc=null};
   const read=(t,id)=>{let d;try{d=JSON.parse(t)}catch{return}on(d,id)};
   function line(id){const p={id,pc:null,dc:null,ice:[]};R.set(id,p);try{const pc=p.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
@@ -7165,15 +7174,16 @@ function peerIO(role,code,on,lost){return new Promise((ok,no)=>{
   async function hear(p,s){const pc=p.pc;if(!pc||!s||typeof s!=='object')return;try{
     if(s.o){await pc.setRemoteDescription(s.o);if(host){await pc.setLocalDescription(await pc.createAnswer());post(p.id,{s:{o:pc.localDescription.toJSON()}})}for(const c of p.ice.splice(0))await pc.addIceCandidate(c)}
     else if(s.c){if(pc.remoteDescription)await pc.addIceCandidate(s.c);else p.ice.push(s.c)}}catch{}}
-  function dial(){if(dead)return;const w=ws=new WebSocket(`${MEET}/${host?net.code:code}?r=${host?'h':'g'}&id=${mine}&t=${key}`);
-    w.onmessage=e=>{if(dead||w!==ws||e.data==='o')return;let m;try{m=JSON.parse(e.data)}catch{return}
-      if(m.k==='ok'){again=700;if(!host&&R.get('host')?.dc?.readyState!=='open'){const p=R.get('host');if(p)hang(p);line('host')}if(!done){done=true;ok(io)}}
+  function dial(){if(dead)return;const w=ws=new WebSocket(`${MEET}/${host?net.code:code}?r=${host?'h':'g'}&id=${mine}&t=${key}${host?'':'&w=1'}`);
+    w.onmessage=e=>{if(dead||w!==ws)return;heard=performance.now();if(e.data==='o')return;let m;try{m=JSON.parse(e.data)}catch{return}
+      if(m.k==='wait'){again=700;io.waiting=true;if(!done){done=true;ok(io)}} // nobody has this game open yet, or its screen is away: stay in line
+      else if(m.k==='ok'){again=700;io.waiting=false;if(!host&&R.get('host')?.dc?.readyState!=='open'){const p=R.get('host');if(p)hang(p);line('host')}if(!done){done=true;ok(io)}}
       else if(m.k==='taken'){if(!done&&tries++<8){net.code=newCode();w.onclose=null;dial()}}
       else if(m.k==='none'||m.k==='full'){if(done)return;done=true;dead=true;ok(io);lost(m.k==='none'?`No game found with the number ${code}.`:'That game is full.')}
       else if(m.k==='in'){const p=R.get(m.id);if(p?.dc?.readyState==='open')return;if(p)hang(p);line(m.id)}
       else if(m.k==='out'){const p=R.get(m.id);if(p&&p.dc?.readyState!=='open'){hang(p);R.delete(m.id)}}
       else if(m.k==='m'){const p=R.get(m.id);if(p){if(m.s)hear(p,m.s);if(m.d!==undefined)on(m.d,m.id)}}};
-    w.onclose=()=>{if(dead||w!==ws)return;if(!done&&tries++>3){done=true;dead=true;return no(Error('net'))}setTimeout(dial,again);again=Math.min(again*1.7,6000)}}
+    w.onclose=()=>{if(dead||w!==ws)return;if(!done&&tries++>3){done=true;dead=true;return no(Error('net'))}setTimeout(()=>{if(w===ws)dial()},again);again=Math.min(again*1.7,6000)}}
   beat=setInterval(()=>{if(ws?.readyState===1)ws.send('p')},20000);dial();setTimeout(()=>{if(!done){done=true;io.close();no(Error('slow'))}},20000)})}
 const GATES=[[981,250],[981,730],[1327,520]];
 const human=i=>net.role==='host'&&i>0?remote(mice[i]):localIn(mice[i],pads[i&1],i);
@@ -7234,7 +7244,8 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
       if(n==='pointercancel'&&mode==='play')say(800,300,'Too many fingers! Try one or two','#ffe28a')}}});
 app.addEventListener('touchstart',e=>{if(mode==='play'&&!e.target.closest('.ico'))e.preventDefault()},{passive:false}); // no page zoom, scrolling or magnifier while playing
 for(const n of['gesturestart','dblclick','contextmenu'])app.addEventListener(n,e=>{if(mode==='play')e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&net.role!=='guest'){pause();if(net.io)net.io.send(snapshot())}}); // a guest who looks away just stands still
+const awake=()=>{if(!document.hidden)net.io?.wake?.()};addEventListener('pageshow',awake);addEventListener('online',awake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRoom();else awake();if(document.hidden&&mode==='play'&&net.role!=='guest'){pause();if(net.io)net.io.send(snapshot())}}); // a guest who looks away just stands still
 addEventListener('pagehide',()=>{halfway(true);if(net.role&&net.io)try{net.io.send(net.role==='host'?{v:VER,m:'quit',n:-1}:{v:VER,bye:1})}catch{}});
 function bot(m){ // the menu scene plays itself
   let tx,ty;
@@ -7515,9 +7526,9 @@ function photo(champs,rest,seed){
   g=o;$('snap').hidden=false;$('snap').classList.remove('flash');void $('snap').offsetWidth;$('snap').classList.add('flash')}
 /* ---------- A picture to share after the game ---------- */
 const BRAG=['Certified Big Cheese','The cats never stood a chance','Too much cheese, zero regrets','Grandma is so proud','Fastest paws in the house','Sorry, I ate your cheese','Say cheese!','Crumbs everywhere, crown on head'],gameURL=()=>'https://vakdugan.github.io/cheese-chase/';
-let card=null,cardJob=null;
+let card=null,cardJob=null,shotOf=null;
 function makeCard(...a){card=null;if(app.classList.contains('gala')){cardJob=()=>drawCard(...a);$('bShareWin').disabled=false}else{cardJob=null;drawCard(...a)}}
-function drawCard(title,rows,line){if(cardJob){const p=$('photo');p.width=1449;p.height=638;self.view3d.picture(p)} // 1080 x 1350: fits WhatsApp, Instagram and Facebook
+function drawCard(title,rows,line){if(cardJob){const p=$('photo');p.width=1449;p.height=638;if(!self.view3d.picture(p)&&shotOf)photo(...shotOf)} // 1080 x 1350: fits WhatsApp, Instagram and Facebook
   const c=document.createElement('canvas'),o=g;c.width=1080;c.height=1350;g=c.getContext('2d');card=null;$('bShareWin').disabled=true;
   const w=dark(th.w),F=th.font||'"Baloo 2"';g.fillStyle=w;g.fillRect(0,0,1080,1350);for(let i=0;i<18;i+=2){g.fillStyle='#ffffff0d';g.fillRect(i*60,0,60,1350)}
   glow(540,520,760,'#fff3dc55');
@@ -7982,11 +7993,11 @@ function sfx(k,n=0){if(FEEL[k]&&mode!=='menu')native('feel',{how:FEEL[k]});if(hu
   else if(k==='dash')tone(300,t,.14,.08,'triangle',900);
   else if(k==='caught'){tone(1500,t,.12,.14,'triangle',2300);tone(700,t+.1,.4,.12,'triangle',180)}
   else if(k==='meow'||k==='mew'){const p=k==='mew'?2:1;tone(420*p,t,.18,.09,'sawtooth',700*p);tone(700*p,t+.16,.42,.08,'sawtooth',330*p)}
-  else if(k==='fart')for(let i=0;i<11;i++)tone(rnd(62,125)*(1-i*.03),t+i*.05,.075,.2,'sawtooth');
-  else if(k==='grow'){[[131,196],[165,247],[196,294],[262,392]].forEach(([a,b],i)=>tone(a,t+i*.09,.7,.13,'triangle',b));tone(65,t,.8,.2,'sine',98)} // a warm "ta-daaa"
+  else if(k==='fart')for(let i=0;i<7;i++)tone(rnd(95,150)*(1-i*.03),t+i*.055,.08,.085*(1-i*.08),'triangle'); // a soft little toot
+  else if(k==='grow'){[[131,196],[165,247],[196,294],[262,392]].forEach(([a,b],i)=>tone(a*2,t+i*.1,.7,.05,'sine',b*2));tone(98,t,.8,.06,'sine',131)} // a warm "ta-daaa"
   else if(k==='sweep'){tone(300,t,.35,.12,'triangle',1100);tone(900,t+.3,.45,.09,'triangle',240)}
   else if(k==='thud')tone(95,t,.13,.16,'sine',52);
-  else if(k==='smash'){tone(120,t,.5,.42,'sawtooth',34);tone(70,t+.02,.6,.4,'sine',30);for(let i=0;i<9;i++)tone(rnd(140,620),t+.03+i*.045,.07,.13*(1-i*.08),'square',rnd(60,130))} // crash, and the stones tumble
+  else if(k==='smash'){tone(110,t,.35,.12,'sine',50);for(let i=0;i<7;i++)tone(rnd(200,480),t+.03+i*.05,.07,.04*(1-i*.1),'triangle',rnd(110,170))} // a soft thump, and the stones tumble
   else if(k==='clop'){tone(760,t,.045,.07,'triangle',520);tone(980,t+.06,.04,.05,'triangle',700)}
   else if(k==='neigh'){[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.06,.25,.1,'triangle'));for(let i=0;i<4;i++)sfxClop(t+.3+i*.11)}
   else if(k==='throw')tone(420,t,.12,.09,'sine',980);
@@ -8046,7 +8057,7 @@ function pause(){show('pause');$('bResume').focus()}
 const bestKey=()=>pick+'-'+mins; // one best score for every cat and time
 /* everybody on the podium: who stands where, and what happened to the last one */
 function gala(L,champs,seed){if(!self.view3d?.on||!view3d.award)return false;let place=0,last=null;const O=L.map((m,n)=>{const ch=champs.includes(m.i);if(ch)place=1;else if(last===null||m.home!==last)place=champs.length?Math.max(n+1,2):1;last=ch?null:m.home;return{i:m.i,home:m.home,place,champ:ch,wins:wins[m.i],gag:-1}}),z=O.at(-1);if(!z.champ)z.gag=(seed+z.i)%4;
-  if(!view3d.award(O,seed))return false;app.classList.add('gala');$('snap').hidden=true;return true}
+  if(!view3d.award(O,seed))return false;shotOf=[L.filter(m=>champs.includes(m.i)),L.filter(m=>!champs.includes(m.i)),seed];app.classList.add('gala');$('snap').hidden=true;return true}
 function winSolo(){const n=mice[0].home,k=bestKey(),old=best[k]||0,q=n/mins,st=q>=12?3:q>=6?2:q>=2?1:0;winner=0;record(-1);if(n>old){best[k]=n;save()}show('over');sfx('win');gala([mice[0]],st>1?[0]:[],n+st)||(st>1?photo([mice[0]],[],n):photo([],[mice[0]],n+st));
   $('winT').textContent=n>old&&old?`New best! ${pts(n)}`:`Time's up! ${pts(n)}`;
   $('winP').textContent=`${'★'.repeat(st)}${'☆'.repeat(3-st)}  ${n>old?(old?`You beat your old best of ${old}!`:'That is your first score. Can you beat it?'):n===old&&n?'You matched your best!':`Your best is ${old}. So close, try again!`} ${th.hi}`;makeCard(n>old&&old?'New best score!':`${pts(n)}!`,[{name:names[0],p:n,col:DARK[0],me:true}],any(BRAG))}
@@ -8071,7 +8082,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardI
 $('tTop').onclick=()=>{tab='week';drawBoard()};$('tAll').onclick=()=>{tab='all';drawBoard()};
 const openBoard=()=>{$('board').hidden=false;drawBoard();upload();$('bClose').focus({preventScroll:true});$('board').scrollTop=0};$('bBoard').onclick=$('bBoard3').onclick=()=>{tab='week';openBoard()};$('bBoard4').onclick=$('bBoard2').onclick=()=>{tab='week';openBoard()};$('bClose').onclick=()=>{$('board').hidden=true};
 $('lbots').addEventListener('change',()=>{fill=picked('fill');diff=picked('fdiff');$('diff'+diff).checked=true;roster();save()});
-$('bCancel').onclick=()=>leave();$('bStart').onclick=()=>{seatBots();net.live=true;$('lobby').hidden=true;startAudio();start()};
+$('bCancel').onclick=()=>leave();$('bStart').onclick=()=>{seatBots();net.live=true;keepRoom();$('lobby').hidden=true;startAudio();start()};
 $('bShare').onclick=()=>native('share',{text:'Come and play Cheese Bandits with me! '+inviteURL()});$('bGrown').onclick=()=>native('privacy');
 const join=w=>{const c=$('jc').value.replace(/\D/g,'');if(c.length!==4){$('netmsg').textContent='Type the 4 numbers from the other screen.';$('jc').focus();return}connect('guest',c,w===true)};$('bJoin').onclick=()=>join();$('bWatch').onclick=()=>join(true);
 $('bSwap').onclick=()=>{watchOnly(!net.watch);$('lmsg').textContent='One moment…'};$('fPlay').onclick=()=>{watchOnly(false);note?.('You are joining…')};$('fNext').onclick=()=>nextGaze();
@@ -8096,7 +8107,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s){
   if(s.nn)$('nn').value=tidy(s.nn);if(Object.hasOwn(SONGS,s.song||''))song=s.song||'';if([1,2,3].includes(s.fill))fill=s.fill;if(okHex(s.color))$('hue').value=nearest(s.color);if(s.scr)$('pl3').checked=true;for(const k of['bots','diff'])if($(k+s[k]))$(k+s[k]).checked=true;
   if(s.ctl==='finger')$('ct').value='finger';if(s.best)for(const k in s.best)if(s.best[k]>0)best[k]=+s.best[k];if(s.pick>=0&&s.pick<8)$('lv').value=s.pick;if(s.v===8&&MINS.includes(s.mins))$('mn').value=s.mins;if(s.goal===20)$('gl').value=20;
   if(Object.hasOwn(HOL,s.hol)&&s.holDay===today()){$('hol').value=s.hol;picked4=s.holDay}if(s.sound===false){sound=false;soundIcon()}}}catch{}
-dress();menu();resize();invite();upload();addEventListener('hashchange',invite);if(matchMedia('(pointer:coarse)').matches)touchOn();
+dress();menu();resize();invite();reopen();upload();addEventListener('hashchange',invite);if(matchMedia('(pointer:coarse)').matches)touchOn();
 const ro=new ResizeObserver(()=>{resize();place()});ro.observe(cv);
 document.fonts?.ready.then(()=>{resize(true)});
 document.fonts?.load('800 20px "Baloo 2"').then(()=>{resize(true)}).catch(()=>{});
@@ -8354,6 +8365,7 @@ let todo=null,T0=0,dust,baked='',rtB,quadM,shadows,nShadow=0,shines,nShine=0;con
 const FAR=4200,NEAR=300,HOUSE=[[-6,0,896],[1606,0,896],[-12,250,172],[1600,235,172],[-6,150,180],[1600,120,896]];
 let soft=false;
 function init(){try{const x=document.createElement('canvas').getContext('webgl2'),d=x.getExtension('WEBGL_debug_renderer_info');soft=/swiftshader|llvmpipe|software|basic render/i.test(x.getParameter(d?d.UNMASKED_RENDERER_WEBGL:x.RENDERER));x.getExtension('WEBGL_lose_context')?.loseContext()}catch{} // no graphics chip in use?
+  el3.addEventListener('webglcontextrestored',()=>{ALBUM.clear();booth=null;themeKey='';plateKey=''}); // a phone took the graphics away while the game was in the back: paint everything again
   ren=new A.WebGLRenderer({canvas:el3,antialias:!soft&&(devicePixelRatio||1)<1.6,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=A.PCFShadowMap;ren.shadowMap.autoUpdate=false;ren.toneMapping=A.NeutralToneMapping;ren.toneMappingExposure=1.2;ren.autoClear=false;scene=new A.Scene();room=new A.Scene();camera=new A.PerspectiveCamera(30,16/9,NEAR,FAR);el3.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;el3.hidden=true});el3.addEventListener('webglcontextrestored',()=>{failed=false;el3.hidden=false;baked=''}); // the device took its graphics back for a moment: repaint when it returns
   
   hemi=new A.HemisphereLight('#cfd8ff','#7a4630',1.05);hemi2=hemi.clone();hemi2.intensity=1.5;room.add(hemi);scene.add(hemi2);sun=new A.DirectionalLight('#ffe3b8',2.35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1000,right:1000,top:720,bottom:-720,near:100,far:2600});sun.shadow.bias=-.0007;sun.shadow.normalBias=1.6;sun.position.set(380,900,960);sun.target.position.set(800,0,530);room.add(sun,sun.target);sun2=new A.DirectionalLight('#ffe3b8',2.5);sun2.position.set(-420,900,640);scene.add(sun2);
@@ -8471,15 +8483,18 @@ function shoot(o,px){const W0=o.pile?270:o.plate?250:o.wear==='champ'?170:140,H0
   if(o.pile){[[0,5,46],[1,3,46]].forEach(([r,n,d])=>{for(let k=0;k<n;k++)ch(r===1&&k===1?'gold':'norm',(k-(n-1)/2)*d+4,r*24,r?0:k%2*-8,1.42,-.25+k*.1)});P.position.set(0,49,4)}
   if(o.plate){mesh([piece(cyl(96,84,9,40),o.plate,0,-2,0,0,0,0,1,1,.8),piece(cyl(80,76,3,40),'#fff6e6',0,2.4,0,0,0,0,1,1,.8)],ex,R0,false);[[-62,10,'norm',.2],[-44,34,'norm',.9],[58,14,'gold',-.4],[40,38,'norm',.3]].forEach(([x,z,k,r])=>ch(k,x,3,z,1.05,r));P.position.y=3}
   const{s,m,s2,cam}=booth;s.add(R0);cam.left=-W0/2;cam.right=W0/2;cam.bottom=-D0;cam.top=H0-D0;cam.near=1;cam.far=1200;cam.updateProjectionMatrix();cam.position.set(0,Math.sin(.2)*500,Math.cos(.2)*500);cam.lookAt(0,0,0);
-  const a=new A.WebGLRenderTarget(w,h,{type:A.HalfFloatType,samples:4}),b=new A.WebGLRenderTarget(w,h,{depthBuffer:false}),cc=ren.getClearColor(new A.Color()),ca=ren.getClearAlpha();ren.setClearColor(0,0);ren.setRenderTarget(a);ren.clear();ren.render(s,cam);m.uniforms.t.value=a.texture;ren.setRenderTarget(b);ren.clear();ren.render(s2,cam);
-  const D=new Uint8Array(w*h*4);ren.readRenderTargetPixels(b,0,0,w,h,D);ren.setRenderTarget(null);ren.setClearColor(cc,ca);a.dispose();b.dispose();s.remove(R0);P.traverse(q=>q.geometry?.dispose());booth.keep=[G,ex]; // keeps the paint ready for the next picture
+  const D=new Uint8Array(w*h*4),cc=ren.getClearColor(new A.Color()),ca=ren.getClearAlpha();let seen=false;
+  for(const how of[{type:A.HalfFloatType,samples:4},{type:A.HalfFloatType},{}]){const a=new A.WebGLRenderTarget(w,h,how),b=new A.WebGLRenderTarget(w,h,{depthBuffer:false});ren.setClearColor(0,0);ren.setRenderTarget(a);ren.clear();ren.render(s,cam);m.uniforms.t.value=a.texture;ren.setRenderTarget(b);ren.clear();ren.render(s2,cam);
+  ren.readRenderTargetPixels(b,0,0,w,h,D);ren.setRenderTarget(null);ren.setClearColor(cc,ca);a.dispose();b.dispose();for(let i=3;i<D.length&&!seen;i+=52)seen=D[i]>0;if(seen)break} // some devices hand back an empty picture: ask in a simpler way
+  s.remove(R0);P.traverse(q=>q.geometry?.dispose());booth.keep=[G,ex];if(!seen)throw Error('empty picture'); // keeps the paint ready for the next picture
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(D.buffer),w,h),0,0);q={c,W0,H0,D0};ALBUM.set(key,q);if(ALBUM.size>14)ALBUM.delete(ALBUM.keys().next().value);return q}
-function put(c,o){if(failed)return false;if(!ready)return true;try{const t=c.getTransform(),k=o.pile?.7:o.plate?.6:.86,q=shoot(o,Math.hypot(t.a,t.b)*k);c.drawImage(q.c,-q.W0/2*k,-(q.H0-q.D0)*k,q.W0*k,q.H0*k);return true}catch(e){console.error(e);return false}}
+const lost=()=>!ren||ren.getContext().isContextLost();
+function put(c,o){if(failed)return false;if(!ready)return!o.pile;if(lost())return false;try{const t=c.getTransform(),k=o.pile?.7:o.plate?.6:.86,q=shoot(o,Math.hypot(t.a,t.b)*k);c.drawImage(q.c,-q.W0/2*k,-(q.H0-q.D0)*k,q.W0*k,q.H0*k);return true}catch(e){console.error(e);return false}}
 /* ---- the party after the game: a stage, a podium of cheese and everybody on it. The house rests meanwhile, so this costs less than playing ---- */
 let party=null;
 const PLACE=[136,104,80,0],back=u=>u<=0?0:u>=1?1:1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2);
 function cheeseBlock(w,h,d){const L=[piece(box(w,h,d,9),'#ffc63d',0,h/2,0),piece(box(w+8,12,d+8,5),'#fff0c2',0,h-3,0)],n=Math.round(w*h/2300);for(let i=0;i<n;i++){const a=(i*.618+.13)%1,b=(i*.37+.21)%1,r=5+(i*7%5)*1.7;L.push(piece(sph(r,14),'#d98f16',(a-.5)*(w-34),14+b*(h-40),d/2+.4,0,0,0,1,1,.16,.6))}return melt(L)}
-function award(list,seed){if(failed||!ready||!list.length)return false;try{unparty();const S=new A.Scene(),ex=live(),P={S,at:time,t0:performance.now(),who:[],seed,ex,snap:0};
+function award(list,seed){if(failed||!ready||lost()||!list.length)return false;try{unparty();const S=new A.Scene(),ex=live(),P={S,at:time,t0:performance.now(),who:[],seed,ex,snap:0};
   S.add(new A.HemisphereLight('#fff6ea','#7a5a94',1.7));const l=new A.DirectionalLight('#fff0d6',2.4),l2=new A.DirectionalLight('#a9c4ff',.9);l.position.set(-160,300,260);l2.position.set(240,120,-120);S.add(l,l2);
   // behind: turning rays in the colors of the day
   const q=new A.Mesh(new A.PlaneGeometry(2,2),new A.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:0},r:{value:1},m:{value:.5},n:{value:.5},a:{value:col(shade(th.w,-.045,.08))},b:{value:col(shade(th.w,.085,.12))},c:{value:col(shade(th.w,.34,.3))}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,.999,1.);}',fragmentShader:'varying vec2 u;uniform float t,r,m,n;uniform vec3 a,b,c;void main(){vec2 p=(u-vec2(n,m))*vec2(r,1.);float d=length(p),s=sin(atan(p.y,p.x)*11.+t*.35),e=smoothstep(-.07,.07,s*(.3+d));vec3 k=mix(a,b,e);k=mix(k,c,.6*exp(-d*d*7.)+.18*e*exp(-d*d*2.));k+=vec3(.42,.27,.08)*exp(-d*d*22.);k*=1.-.5*smoothstep(.45,1.15,d);gl_FragColor=vec4(pow(k,vec3(.4545)),1.);}'}));q.frustumCulled=false;q.renderOrder=-9;S.add(q);P.q=q.material.uniforms;
@@ -8539,7 +8554,8 @@ function plates2(P,x,w,h,u){const p=(X,Y,Z)=>{v3.set(X,Y,Z).project(P.cam);retur
     if(o.h)say(n,X,PY,pz*1.12,mx,'#5a2a08');else say(pts(n),X,PY,pz,mx,'#fff','#2a1220');
     let y=PY+pz*.62;if(big){say(o.home===1?'point':'points',X,y+9*q,17*q,mx,'#7a3f0c');y+=24*q}const more=o.gag>=0?GAGS[o.gag]:o.wins?`${o.wins} ${o.wins>1?'wins':'win'}`:'';if(more&&(big||o.h===0||o.h>90))say(more,X,y+(big?8:o.h?6:9)*q,(o.h?14:16)*q,mx,o.h?'#7a3f0c':'#fff3dc',o.h?'':'#2a1220');else if(more&&o.gag>=0){const[a,b]=p(o.x,-10,o.z+zf+8);say(more,a,b,15*q,mx*1.1,'#fff3dc','#2a1220')}}x.globalAlpha=1}
 /* the same party as a picture to share */
-function portrait2(c){if(!party)return false;try{const o=ren.getPixelRatio(),w0=el3._w,h0=el3._h;ren.setPixelRatio(1);ren.setSize(c.width,c.height,false);const P=party,k=c.getContext('2d');P.still=1;gala(time,0,c.width,c.height);P.cam.clearViewOffset();shoot2(P,c.width,c.height,c.height*.03,c.height*.04,0);k.setTransform(1,0,0,1,0,0);k.drawImage(el3,0,0,c.width,c.height);plates2(P,k,c.width,c.height,99);P.still=0;ren.setPixelRatio(o);ren.setSize(w0,h0,false);gala(time,0,w0,h0);return true}catch(e){console.error(e);return false}}
+const blank=(k,w,h)=>{const d=k.getImageData(0,Math.round(h*.35),w,1).data;let lo=999,hi=0;for(let i=0;i<d.length;i+=28){const v=d[i]+d[i+1]+d[i+2];lo=Math.min(lo,v);hi=Math.max(hi,v)}return hi-lo<24};
+function portrait2(c){if(!party||lost())return false;try{const o=ren.getPixelRatio(),w0=el3._w,h0=el3._h;ren.setPixelRatio(1);ren.setSize(c.width,c.height,false);const P=party,k=c.getContext('2d');P.still=1;gala(time,0,c.width,c.height);P.cam.clearViewOffset();shoot2(P,c.width,c.height,c.height*.03,c.height*.04,0);k.setTransform(1,0,0,1,0,0);k.drawImage(el3,0,0,c.width,c.height);let bad=blank(k,c.width,c.height);if(bad){const G=ren.getContext(),w=c.width,h=c.height,D=new Uint8Array(w*h*4),I=k.createImageData(w,h);ren.render(P.S,P.cam);G.readPixels(0,0,w,h,G.RGBA,G.UNSIGNED_BYTE,D);for(let y=0;y<h;y++)I.data.set(D.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);for(let i=3;i<I.data.length;i+=4)I.data[i]=255;k.putImageData(I,0,0);bad=blank(k,w,h)}P.how=bad;plates2(P,k,c.width,c.height,99);P.still=0;ren.setPixelRatio(o);ren.setSize(w0,h0,false);gala(time,0,w0,h0);return!bad}catch(e){console.error(e);return false}}
 return{award,unparty,picture:portrait2,repaint(){if(ready&&mode==='menu')themeKey=''},get on(){return on&&!failed},frame(){try{frame();oops=0}catch(e){console.error(e);if(!ren||++oops>20){failed=true;el3.hidden=true}}},pt,pick,put,get dbg(){return{say(x){granny=x;gran=1},ren,scene,moving,shadows,quadM,camera}},get info(){return{soft,build:T0,calls:ren?.info.render.calls,tris:ren?.info.render.triangles,rate}}}
 })();
 
