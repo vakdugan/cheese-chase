@@ -1,6 +1,7 @@
 name: iPhone and iPad app
 on: {push: {branches: [ios-app]}}
 permissions: {contents: write}
+concurrency: {group: ios, cancel-in-progress: true}
 jobs:
   build:
     runs-on: macos-26
@@ -8,6 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and try the app
+        timeout-minutes: 25
+        continue-on-error: true
         run: |
           mkdir -p out; set +e
           xcodebuild -version | tee out/result.txt; swift --version 2>&1 | head -1 >> out/result.txt
@@ -15,15 +18,17 @@ jobs:
           xcodebuild -project CheeseBandits.xcodeproj -scheme CheeseBandits -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../dd CODE_SIGNING_ALLOWED=NO build > ../out/sim.log 2>&1; echo "simulator build: $?" >> ../out/result.txt
           xcodebuild -project CheeseBandits.xcodeproj -scheme CheeseBandits -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ../dr CODE_SIGNING_ALLOWED=NO build > ../out/dev.log 2>&1; echo "device build: $?" >> ../out/result.txt
           cd ..; grep -hE "error:|warning:" out/*.log | sort -u | head -60 >> out/result.txt; tail -c 6000 out/sim.log > out/sim-tail.txt; rm out/*.log
+          cp dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/AppIcon*.png out/ 2>/dev/null; true
           APP=dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app
           plutil -p $APP/Info.plist > out/info.txt
           xcrun simctl list devices available | grep -E "iPhone|iPad" > out/devices.txt
           shoot(){ id=$(xcrun simctl list devices available | grep -F "$1" | head -1 | grep -oE "[0-9A-F-]{36}"); [ -z "$id" ] && return
-            xcrun simctl boot $id; xcrun simctl bootstatus $id -b >/dev/null; xcrun simctl install $id $APP; xcrun simctl launch $id com.vakdugan.cheesebandits >> out/result.txt 2>&1; sleep 25
+            xcrun simctl boot $id; perl -e 'alarm 420; exec @ARGV' xcrun simctl bootstatus $id -b >/dev/null; xcrun simctl install $id $APP; xcrun simctl launch $id com.vakdugan.cheesebandits >> out/result.txt 2>&1; sleep 40
             xcrun simctl io $id screenshot out/$2.png; xcrun simctl spawn $id launchctl list | grep cheesebandits >> out/result.txt; xcrun simctl shutdown $id; }
           shoot "iPhone 17 Pro Max" iphone; shoot "iPad Pro 13-inch" ipad
           for f in out/*.png; do sips -Z 1600 $f >/dev/null; done; true
       - name: Keep the result
+        if: always()
         run: |
           git config user.name Claude; git config user.email noreply@anthropic.com
           git checkout --orphan ios-app-result; git rm -rfq --cached .; git add -f out; git commit -qm result; git push -f origin ios-app-result
