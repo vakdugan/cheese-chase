@@ -57,6 +57,10 @@ export default {
     try {
       const db = env.DB, now = Date.now(); let d = {};
       if (req.method === 'POST') { const t = await req.text(); if (t.length > 6000) return no(413, 'too big'); try { d = JSON.parse(t) || {}; } catch { return no(400, 'json'); } }
+      if (d.forget === 1 && okKey(d.k)) { // "Delete my scores"
+        const pid = await playerId(d.k); await db.batch([db.prepare('DELETE FROM games WHERE pid=?1').bind(pid), db.prepare('DELETE FROM mice WHERE pid=?1').bind(pid)]); kept = null;
+        return new Response(JSON.stringify({ ok: 1, forgotten: 1 }), { headers: HEAD });
+      }
       const rows = [];
       for (const r of Array.isArray(d.rows) ? d.rows.slice(0, 10) : []) {
         const m = r?.m === undefined ? 2 : r.m;
