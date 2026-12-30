@@ -22,6 +22,23 @@
         "enabled": false,
         "value": 0.5
       }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "rays.png",
+          "name": "rays"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
     }
   ],
   "supported-platforms": {
