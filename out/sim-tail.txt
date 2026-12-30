@@ -1,0 +1,30 @@
+andits.build/Debug-iphonesimulator/CheeseBandits.build/Objects-normal/arm64/CheeseBandits.SwiftFileList --source-file-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/Objects-normal/x86_64/CheeseBandits.SwiftFileList --metadata-file-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/CheeseBandits.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/CheeseBandits.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/Objects-normal/arm64/CheeseBandits.SwiftConstValuesFileList --swift-const-vals-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/Objects-normal/x86_64/CheeseBandits.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-30 03:56:28.322 appintentsmetadataprocessor[2322:10302] Starting appintentsmetadataprocessor export
+2026-12-30 03:56:28.337 appintentsmetadataprocessor[2322:10302] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app (in target 'CheeseBandits' from project 'CheeseBandits')
+    cd /Users/runner/work/cheese-chase/cheese-chase/app
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/CheeseBandits.debug.dylib --scan-folder /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Frameworks --scan-folder /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/PlugIns --scan-folder /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/SystemExtensions --scan-folder /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.ZKIYbJ/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'CheeseBandits' from project 'CheeseBandits')
+    cd /Users/runner/work/cheese-chase/cheese-chase/app
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Info.plist --temp-dir-path /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/ssu --bundle-id com.vakdugan.cheesebandits --product-path /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app --extracted-metadata-path /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Metadata.appintents --metadata-file-list /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Intermediates.noindex/CheeseBandits.build/Debug-iphonesimulator/CheeseBandits.build/CheeseBandits.DependencyMetadataFileList --source-file /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app/Info.plist --archive-ssu-assets
+2026-12-30 03:56:28.582 appintentsnltrainingprocessor[2324:10311] Parsing options for appintentsnltrainingprocessor
+2026-12-30 03:56:28.584 appintentsnltrainingprocessor[2324:10311] Starting AppIntents SSU YAML Generation
+2026-12-30 03:56:28.591 appintentsnltrainingprocessor[2324:10311] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app (in target 'CheeseBandits' from project 'CheeseBandits')
+    cd /Users/runner/work/cheese-chase/cheese-chase/app
+    builtin-RegisterExecutionPolicyException /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app
+
+Validate /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app (in target 'CheeseBandits' from project 'CheeseBandits')
+    cd /Users/runner/work/cheese-chase/cheese-chase/app
+    builtin-validationUtility /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app (in target 'CheeseBandits' from project 'CheeseBandits')
+    cd /Users/runner/work/cheese-chase/cheese-chase/app
+    /usr/bin/touch -c /Users/runner/work/cheese-chase/cheese-chase/dd/Build/Products/Debug-iphonesimulator/CheeseBandits.app
+
+** BUILD SUCCEEDED **
+
