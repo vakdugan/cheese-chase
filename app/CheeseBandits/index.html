@@ -6878,6 +6878,14 @@ const hits=(x,y,r,S)=>S.some(([a,b,w,h])=>hyp(x-clamp(x,a,a+w),y-clamp(y,b,b+h))
 const CS=20,GW=80,GH=45;
 function navGrid(S,r){const f=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)f[j*GW+i]=hits(i*CS+10,j*CS+10,r,S)?0:1;return f}
 const NAV={cat:navGrid(CAT_S,32),kit:navGrid(KIT_S,20),mouse:navGrid(MOUSE_S,17)};
+/* A mouse that has grown big smashes through the two inner walls. The hole stays until the end of the game, and every mouse can use it. */
+const INNER=[{x:962,w:38,gaps:[[210,290],[690,770]]},{x:1310,w:35,gaps:[[480,560]]}],holes=[[],[]],WIDE=62,OUTER=WALLS.filter(r=>r[0]!==962&&r[0]!==1310);
+function left4(n){ // what still stands of a wall, from top to bottom
+  let L=[[180,885]];for(const[a,b]of[...INNER[n].gaps,...holes[n].map(y=>[y-WIDE,y+WIDE])])L=L.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[[p,Math.max(p,a)],[Math.min(q,b),q]]);return L.filter(([p,q])=>q-p>16)}
+function wallsChanged(){const S=[...OUTER,...INNER.flatMap((W,n)=>left4(n).map(([a,b])=>[W.x,a,W.w,b-a])),...Object.values(FURN)];MOUSE_S.splice(0,MOUSE_S.length,...S);NAV.mouse.set(navGrid(S,17));for(const m of mice||[]){m.f=m.map=null}for(const r of robs||[])r.f=null}
+function setHoles(H){const L=[0,1].map(n=>(Array.isArray(H?.[n])?H[n]:[]).slice(0,9).map(y=>num(y,180,880)|0));if(JSON.stringify(L)===JSON.stringify(holes))return;L.forEach((l,n)=>holes[n].splice(0,99,...l));wallsChanged()}
+function smash(m){for(const[n,W]of INNER.entries()){if(Math.abs(m.x-W.x-W.w/2)>44)continue;const y=clamp(Math.round(m.y/10)*10,235,825);if(holes[n].length>8||holes[n].some(h=>Math.abs(h-y)<68))continue;holes[n].push(y);wallsChanged();const x=W.x+W.w/2;
+  for(const[c,k]of[['#a08474',16],['#c9a183',12],['#6d5546',10],['#fff0d8',8]])spark(x,y-30-Math.random()*50,c,k);say(x,y-120,'CRASH!','#ffd35c');sfx('smash')}}
 function cell(free,x,y){ // nearest free cell
   const ci=clamp(x/CS|0,0,GW-1),cj=clamp(y/CS|0,0,GH-1);
   if(free[cj*GW+ci])return cj*GW+ci;
@@ -6908,8 +6916,8 @@ function steer(o,x,y,free,S,r){ // unit vector toward x,y going round furniture
    m pattern, hat, ctr big thing in the corner, pile things in the piles, sp special power (fx: see FX) */
 const HOL={
  christmas:{n:'Christmas',ban:'MERRY CHRISTMAS',hi:'Merry Christmas, everymouse!',w:'#17604a',r:'#b3202f',l:'#ffd9c8',fl:'#8a4b52',a:'#d32f3c',b:'#1f9066',c:'#ffd35c',ti:'#b3202f',f:'#ffffff',m:'flake',hat:'santa',ctr:'xmas',pile:'gift',tune:'xmas',font:'"Mountains of Christmas"',sp:['Santa sleigh','sleigh',{thru:1,air:1,cap:10,spd:1.35}]},
- halloween:{n:'Halloween',ban:'TRICK OR CHEESE',hi:'Happy Halloween, everymouse!',w:'#4b2a6b',r:'#d9621e',l:'#4a1d3a',fl:'#6a4a6e',a:'#f07818',b:'#6a3fa0',c:'#b6e04a',ti:'#c4500c',f:'#f0a03c',m:'pumpkin',hat:'witch',ctr:'spooky',pile:'pumpkin',tune:'spooky',font:'Creepster',sp:['Scary monster','monster',{flee:1,bonk:0}]},
- thanksgiving:{n:'Thanksgiving',ban:'GIVE THANKS',hi:'Happy Thanksgiving, everymouse!',w:'#a8552a',r:'#8a3325',l:'#f4c66a',fl:'#86583c',a:'#d8772a',b:'#7a8a35',c:'#f4c04a',ti:'#a8401c',f:'#f0a03c',m:'leaf',hat:'leaf',ctr:'autumn',pile:'pumpkin',tune:'saints',sp:['Turkey ride','turkey',{bonk:16,spd:1.45}]},
+ halloween:{n:'Halloween',ban:'TRICK OR CHEESE',hi:'Happy Halloween, everymouse!',w:'#4b2a6b',r:'#d9621e',l:'#4a1d3a',fl:'#6a4a6e',a:'#f07818',b:'#6a3fa0',c:'#b6e04a',ti:'#c4500c',f:'#f0a03c',m:'pumpkin',hat:'witch',ctr:'spooky',pile:'pumpkin',tune:'spooky',font:'Creepster',sp:['Scary monster','monster',{flee:1,bonk:0,wall:1,smash:1}]},
+ thanksgiving:{n:'Thanksgiving',ban:'GIVE THANKS',hi:'Happy Thanksgiving, everymouse!',w:'#a8552a',r:'#8a3325',l:'#f4c66a',fl:'#86583c',a:'#d8772a',b:'#7a8a35',c:'#f4c04a',ti:'#a8401c',f:'#f0a03c',m:'leaf',hat:'leaf',ctr:'autumn',pile:'pumpkin',tune:'saints',sp:['Turkey ride','turkey',{bonk:16,spd:1.45,wall:1}]},
  newyear:{n:'New Year',ban:'HAPPY NEW YEAR',hi:'Happy New Year, everymouse!',w:'#2c3a80',r:'#c9992b',l:'#2c3a80',fl:'#665c88',a:'#e0a92e',b:'#4a5fc4',c:'#f4f0ff',ti:'#2c3a80',f:'#ffd35c',m:'burst',hat:'party',ctr:'clock',pile:'gift',tune:'auld',sp:['Fireworks','burst',{shot:1}]},
  valentine:{n:"Valentine's Day",ban:'BE MY CHEESE',hi:"Happy Valentine's Day, everymouse!",w:'#c94a74',r:'#b81a3f',l:'#ffc4d3',fl:'#9c5f70',a:'#e0305c',b:'#f08aa8',c:'#ffe3ea',ti:'#c2183f',f:'#ffb3c6',m:'heart',hat:'bopper',ctr:'hearts',pile:'gift',tune:'eine',sp:['Love hearts','heart',{shot:1}]},
  stpatrick:{n:"St. Patrick's Day",ban:'LUCKY CHEESE',hi:"Happy St. Patrick's Day, everymouse!",w:'#2c7d3c',r:'#d9822b',l:'#fff0c8',fl:'#8f6544',a:'#2fa04a',b:'#e08a2a',c:'#ffd35c',ti:'#1f7a34',f:'#a8e08a',m:'clover',hat:'lep',ctr:'pot',pile:'gift',tune:'jig',sp:['Lucky gold','clover',{lucky:1,mag:1}]},
@@ -6935,10 +6943,11 @@ const POW={strong:['Super strong','#ff8a5c'],fast:['Super fast','#ffe07a'],big:[
  ghost:['Ghost mouse','#e8f4ff'],fly:['Flying','#ffffff'],pockets:['Carry 10','#9ff0a8'],horse:['Horse ride','#ffc48a'],rocket:['Rocket','#ff6b5c'],boxer:['Boxer','#ff5c78'],snow:['Snowballs','#bfe6ff'],
  hero:['Captain Cheddar','#ffc23f'],ninja:['Ninja mouse','#8f8aa8'],smart:['Super smart','#7dffd0'],king:['Mouse King','#ffd35c'],nut:['Nutcracker','#ff8a7a'],theme:[th.sp[0],th.a]},PT=10;
 // what each power does: thru walls, in the air, speed, bonk range, cats flee, cats cannot see, carry limit, magnet, throws, lucky gold
-const FX={strong:{bonk:0},fast:{spd:1.75},big:{flee:1,bonk:0},magnet:{mag:1},ghost:{thru:1},fly:{thru:1,air:1,spd:1.3},pockets:{cap:10},horse:{bonk:16,spd:1.5},rocket:{thru:1,air:1,bonk:0,spd:1.8},boxer:{bonk:46},snow:{shot:1},
+const FX={strong:{bonk:0,wall:1,smash:1},fast:{spd:1.75},big:{flee:1,bonk:0,wall:1,smash:1},magnet:{mag:1},ghost:{thru:1},fly:{thru:1,air:1,spd:1.3},pockets:{cap:10},horse:{bonk:16,spd:1.5,wall:1},rocket:{thru:1,air:1,bonk:0,spd:1.8},boxer:{bonk:46},snow:{shot:1},
  hero:{thru:1,air:1,bonk:14,spd:1.5},smart:{cap:10,spd:1.35},king:{flee:1,bonk:0,mag:1,spd:1.15},nut:{bonk:26,shot:1,spd:1.3},ninja:{hide:1,spd:1.5,bonk:4},theme:th.sp[2]};
 const fx=m=>FX[m.pow]||{},TALE=['king','nut'],told=p=>!TALE.includes(p)||holKey==='christmas'; // the Mouse King and the Nutcracker only visit at Christmas
 const thru=m=>!!(fx(m).thru||m.sw>0),air=m=>!!(fx(m).air||m.sw>0);
+const walls=m=>!!fx(m).wall||thru(m); // bigger, flying or riding: no wall or table stops you
 const safe=m=>{const f=fx(m);return thru(m)||f.flee||f.hide||f.bonk!==undefined}; // cats cannot catch this mouse
 const cap=m=>fx(m).cap||CARRY;
 let balls=[];
@@ -6977,7 +6986,7 @@ function reset(){
   const mk=o=>({state:'nap',t:1.6,face:1,run:0,lx:0,ly:0,kx:0,ky:0,diz:0,...o});
   cat=mk({x:320,y:760,big:true,r:32,S:CAT_S,nav:NAV.cat,zone:m=>m.x<950&&!m.under});
   kit=mk({x:1155,y:520,big:false,r:20,S:KIT_S,nav:NAV.kit,t:1,zone:m=>m.x>985&&m.x<1322});
-  cheese=[];items=[];bits=[];texts=[];spawnT=0;itemT=6;goldT=12;winner=-1;T=0;gran=0;robs=[];balls=[];robT=14;superT=6;stinkT=rnd(10,16);left=mins*60;moodT=20;level=MOODS[pick]||MOODS[Math.random()*7|0];
+  setHoles(null);cheese=[];items=[];bits=[];texts=[];spawnT=0;itemT=6;goldT=12;winner=-1;T=0;gran=0;robs=[];balls=[];robT=14;superT=6;stinkT=rnd(10,16);left=mins*60;moodT=20;level=MOODS[pick]||MOODS[Math.random()*7|0];
   for(let i=0;i<15;i++)addCheese(i<9?'norm':['cane','cane','cane','gift','gift','gift'][i-9]);
 }
 function spot(){for(let k=0;k<60;k++){const x=rnd(60,890),y=rnd(225,845);
@@ -7006,13 +7015,13 @@ addEventListener('keyup',e=>{keys[e.code==='NumpadEnter'?'Enter':e.code]=false})
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play'&&!net.role)pause()});
 /* ---------- Two screens: one device runs the game (host), the other sends its thumb moves (guest) ---------- */
 const net={role:null,live:false,code:'',io:null,peer:null,seen:0,sent:0,slots:[],bots:[],slot:1,act:[0,1],full:new Map(),ev:[],en:0,le:-1,hits:0,zooms:0,down:0,cmds:0,cmd:'',tick:0,own:[0,0,0],mode:''};
-const VER=17,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
+const VER=18,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
 const ev=a=>{if(net.role==='host'&&net.live){net.ev.push([++net.en,performance.now(),...a]);if(net.ev.length>40)net.ev.shift()}};
 const KINDS=['norm','gold','cane','gift','super'],STATES=['nap','tired','prowl','alert','chase','crouch','leap','in','grab','out','flee'],num=(v,a=-1e4,b=1e4)=>Number.isFinite(+v)?clamp(+v,a,b):0,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,I=Math.round;
 let uid=0;const idOf=o=>o.id??=++uid;
 function snapshot(){
   const now=performance.now(),P=Object.keys(POW);net.ev=net.ev.filter(e=>now-e[1]<700);
-  const s={n:++net.tick,v:VER,bt:net.live?undefined:[1,2,3].filter(robo),to:Object.fromEntries(net.slots.flatMap((c,i)=>c?[[c.peer,i]]:[])),full:[...net.full.keys()],A:active(),K:COL,m:net.live?mode:'lobby',T:r2(T),c:r2(count),l:r1(left),F:[holKey,mins,pick,goal,MOODS.indexOf(level),names,wins,winner],G:[r1(gran),granny],
+  const s={n:++net.tick,v:VER,bt:net.live?undefined:[1,2,3].filter(robo),to:Object.fromEntries(net.slots.flatMap((c,i)=>c?[[c.peer,i]]:[])),full:[...net.full.keys()],A:active(),K:COL,m:net.live?mode:'lobby',T:r2(T),c:r2(count),l:r1(left),F:[holKey,mins,pick,goal,MOODS.indexOf(level),names,wins,winner],G:[r1(gran),granny],W:holes,
     M:mice.map(m=>m.off?0:[I(m.x),I(m.y),m.face,r2(m.stun),r1(m.inv),r2(m.dash),r2(m.cool),r1(m.zoom),r1(m.zc),P.indexOf(m.pow),r1(m.powT),r1(m.camp),r2(m.sw),I(m.up),m.home,r2(m.punch),m.bag.map(k=>KINDS.indexOf(looks(k))).join(''),r1(m.fast)]),
     C:[cat,kit].map(k=>[I(k.x),I(k.y),k.face,STATES.indexOf(k.state),I(k.v||0),r1(k.diz),r1(k.t)]),
     H:cheese.map(c=>[idOf(c),I(c.x),I(c.y),I(c.z),KINDS.indexOf(looks(c.k)),c.life<3?1:0]),
@@ -7026,7 +7035,7 @@ function applySnap(s){ // the guest draws what the host says; everything is chec
   if(Object.hasOwn(HOL,F[0]))setTheme(F[0]);mins=num(F[1],1,60);pick=num(F[2],0,7);goal=num(F[3],0,99);level=MOODS[num(F[4],0,6)|0]||level;
   for(const i of[0,1,2,3])names[i]=tidy(F[5]?.[i])||'Mouse';
   paint(s.K);const act=s.A.map(i=>num(i,0,3)|0);if(act.join()!==net.act.join()||plan!==act.join()){net.act=act;for(const m of mice){const on=act.includes(m.i);if(on===!m.off)continue;Object.assign(m,fresh(m.i,on))}layout()}
-  if(Math.abs(T-num(s.T,0,1e6))>.3)T=num(s.T,0,1e6);count=num(s.c,0,9);left=num(s.l,0,3600);gran=num(s.G[0]);granny=String(s.G[1]).slice(0,40);
+  if(Math.abs(T-num(s.T,0,1e6))>.3)T=num(s.T,0,1e6);count=num(s.c,0,9);left=num(s.l,0,3600);gran=num(s.G[0]);setHoles(s.W);granny=String(s.G[1]).slice(0,40);
   s.M.slice(0,4).forEach((a,i)=>{const m=mice[i];if(m.off||!Array.isArray(a))return;m.tx=num(a[0]);m.ty=num(a[1]);if(i!==net.slot||m.pow==='smart')m.face=a[2]<0?-1:1;
     ['stun','inv','dash','cool','zoom','zc'].forEach((k,n)=>m[k]=num(a[3+n]));m.pow=P[a[9]]||'';m.powT=num(a[10]);m.camp=num(a[11]);m.sw=num(a[12]);m.up=num(a[13]);m.home=num(a[14])|0;m.punch=num(a[15]);m.bag=String(a[16]).slice(0,12).split('').map(c=>KINDS[c]||'norm');m.fast=num(a[17])});
   [cat,kit].forEach((k,i)=>{const a=s.C[i];k.tx=num(a[0]);k.ty=num(a[1]);k.face=a[2]<0?-1:1;k.state=STATES[a[3]]||'prowl';k.v=num(a[4]);k.diz=num(a[5]);k.t=num(a[6])});
@@ -7035,9 +7044,9 @@ function applySnap(s){ // the guest draws what the host says; everything is chec
   balls=sync(balls,s.B,a=>({k:a[3]===2?'nut':a[3]?th.sp[1]:''}));
   const E=Array.isArray(s.E)?s.E:[];if(net.le<0)net.le=E.length?E[E.length-1][0]:0;
   for(const[id,t,a,b,c,d]of E)if(id>net.le){net.le=id;if(t==='x')sfx(String(a),num(b));else if(t==='s')say(num(a),num(b)+46,String(c).slice(0,60),/^#[0-9a-f]{6}$/i.test(d)?d:undefined);else if(t==='p')spark(num(a),num(b),/^#[0-9a-f]{3,6}$/i.test(c)?c:'#fff',num(d,0,20));else if(t==='k')stinks(num(a),num(b),num(c,0,30))}
-  if(s.m!==net.mode){net.mode=s.m;
+  if(s.m!==net.mode){net.was=net.mode;net.mode=s.m;
     if(s.m==='over'){const w=num(F[7],0,9)|0;for(const i of[0,1,2,3])wins[i]=num(F[6]?.[i]);if(w<4)wins[w]--;win(w)}
-    else if(s.m==='play'||s.m==='pause'){if(s.m==='play')gid=1;show(s.m)}}
+    else if(s.m==='play'||s.m==='pause'){if(s.m==='play'&&net.was!=='pause')gid=newGame();show(s.m)}}
 }
 function guestTick(dt){
   T+=dt;gran=Math.max(0,gran-dt);if(mode==='play'){if(count>0)count=Math.max(0,count-dt);else left=Math.max(0,left-dt)}
@@ -7048,7 +7057,7 @@ function guestTick(dt){
   mice.forEach((m,i)=>{if(m.off)return;const[a,b,w,h]=TABLE;let v;
     if(i===net.slot&&mode==='play'&&!count&&!m.stun&&!m.sw&&m.pow!=='smart'){ // move my own mouse at once, then ease to where the host has it
       let[x,y]=net.own;const l=hyp(x,y);if(l){x/=l;y/=l;if(Math.abs(x)>.2)m.face=x>0?1:-1}
-      const sp=speed(m);m.x+=x*sp*dt;m.y+=y*sp*dt;if(thru(m)){m.x=clamp(m.x,46,1556);m.y=clamp(m.y,208,854)}else push(m,18,MOUSE_S);
+      const sp=speed(m);m.x+=x*sp*dt;m.y+=y*sp*dt;if(walls(m)){m.x=clamp(m.x,46,1556);m.y=clamp(m.y,208,854)}else push(m,18,MOUSE_S);
       const e=hyp(m.tx-m.x,m.ty-m.y);if(e>170){m.x=m.tx;m.y=m.ty}else{const c=1-Math.exp(-(l?2.5:9)*dt);m.x+=(m.tx-m.x)*c;m.y+=(m.ty-m.y)*c}v=l?sp:0}
     else v=mv(m,q);
     m.run=v>25?m.run+dt*v/17:0;m.under=!air(m)&&m.x>a-6&&m.x<a+w+6&&m.y>b-20&&m.y<b+h+4});
@@ -7143,9 +7152,9 @@ function localIn(m,p,i){
   const K=c=>keys[c]?1:0,k=MAP[i].map((c,n)=>K(c)||(one()?K(MAP[1][n]):0));let x=k[1]-k[0],y=k[3]-k[2],d=k[4];if(!x&&!y&&p===pads[0]){x=gp.x;y=gp.y}
   if(p.id!==null&&p.go){ // follow my finger: walk round the furniture to the spot
     const[gx,gy]=world(p.x,p.y),l=hyp(gx-m.x,gy-m.y);
-    if(l>16){if(thru(m)||l<26){x=(gx-m.x)/l;y=(gy-m.y)/l}else[x,y]=steer(m,clamp(gx,40,1560),clamp(gy,205,860),NAV.mouse,MOUSE_S,18);p.lx=x;p.ly=y}}
+    if(l>16){if(walls(m)||l<26){x=(gx-m.x)/l;y=(gy-m.y)/l}else[x,y]=steer(m,clamp(gx,40,1560),clamp(gy,205,860),NAV.mouse,MOUSE_S,18);p.lx=x;p.ly=y}}
   else if(p.id!==null&&hyp(p.dx,p.dy)>9){const l=hyp(p.dx,p.dy);x=p.dx/l;y=p.dy/l;p.lx=x;p.ly=y;
-    if(!thru(m)&&Math.abs(x)>.55)for(const[gx,gy]of GATES)if(Math.abs(m.x-gx)<75&&Math.abs(m.y-gy)<80)y=clamp(y*.3+(gy-m.y)/40,-1,1)} // a little help through the doors
+    if(!walls(m)&&Math.abs(x)>.55)for(const[gx,gy]of GATES)if(Math.abs(m.x-gx)<75&&Math.abs(m.y-gy)<80)y=clamp(y*.3+(gy-m.y)/40,-1,1)} // a little help through the doors
   if(p.hit||p.held){d=1;p.hit=false}
   if(p.held&&performance.now()-p.ht>180)zoom(m); // hold the button to zoom
   if(p.used&&!x&&!y&&(d||m.dash>0||p.held&&m.zoom)&&!fx(m).shot){x=p.lx||(p.ly?0:m.face);y=p.ly} // dash the way you last ran
@@ -7267,7 +7276,7 @@ function moveMouse(m,dt){
   if(m.x>1345){const a=m.camp;m.camp+=dt;if(a<5&&m.camp>=5){gran=2;granny='Time to go, dear!'}if(m.camp>5&&(a|0)!==(m.camp|0))sfx('tick');if(m.camp>=10)return sweep(m)}else m.camp=Math.max(0,m.camp-dt*1.5);
   let[ix,iy,da]=m.pow==='smart'?smart(m,dt):mode==='menu'?bot(m):m.bot?smart(m,dt):human(m.i);
   for(const k of['inv','stun','dash','cool','fast','zoom','zc','powT','punch'])m[k]=Math.max(0,m[k]-dt);
-  if(m.pow&&!m.powT){if(thru(m)){const c=cell(NAV.mouse,m.x,m.y);m.x=c%GW*CS+10;m.y=(c/GW|0)*CS+10}say(m.x,m.y-60,m.pow==='smart'?'Your turn again!':'Power gone!');m.pow=''}
+  if(m.pow&&!m.powT){if(walls(m)){const c=cell(NAV.mouse,m.x,m.y);m.x=c%GW*CS+10;m.y=(c/GW|0)*CS+10}say(m.x,m.y-60,m.pow==='smart'?'Your turn again!':'Power gone!');m.pow=''}
   if(m.stun)ix=iy=da=0;
   const l=hyp(ix,iy);if(l){ix/=l;iy/=l;if(Math.abs(ix)>.2)m.face=ix>0?1:-1}
   if(fx(m).shot&&da&&!m.stun){if(!m.cool){m.cool=.38; // throw at the nearest cat, burglar or mouse in sight
@@ -7279,7 +7288,7 @@ function moveMouse(m,dt){
   const v=speed(m);
   if((m.zoom||(fx(m).spd>1.4&&!air(m)))&&l&&Math.random()<.4)bits.push({x:m.x,y:m.y-4,vx:rnd(-30,30),vy:rnd(-50,0),c:'#fff3dc',t:.35,r:4,gv:0});
   m.x+=(ix*v+m.kx)*dt;m.y+=(iy*v+m.ky)*dt;m.kx*=Math.exp(-6*dt);m.ky*=Math.exp(-6*dt);
-  if(thru(m)){m.x=clamp(m.x,46,1556);m.y=clamp(m.y,208,854)}else{push(m,18,MOUSE_S);push(m,18,MOUSE_S)}
+  if(walls(m)){m.x=clamp(m.x,46,1556);m.y=clamp(m.y,208,854);if(fx(m).smash)smash(m)}else{push(m,18,MOUSE_S);push(m,18,MOUSE_S)}
   if(l&&(m.pow==='big'||m.pow==='horse')&&(m.stepT=(m.stepT||0)-dt)<=0){m.stepT=m.pow==='big'?.34:.15;sfx(m.pow==='big'?'thud':'clop')}
   m.run=l?m.run+dt*v/17:0;
   const[a,b,w,h]=TABLE;m.under=!air(m)&&m.x>a-6&&m.x<a+w+6&&m.y>b-20&&m.y<b+h+4;
@@ -7409,7 +7418,7 @@ function effects(dt){
   for(const t of texts){t.t-=dt;t.y-=34*dt}texts=texts.filter(t=>t.t>0);
 }
 
-/* ---------- Leaderboard: the top 100 of everyone. One row per mouse, its best 2-minute game, this week and all time.
+/* ---------- Leaderboard: the top 100 of everyone. One row per mouse: the points of all its games, this week and all time.
    The scores live online at SCORES (score/worker.js). A typed name never leaves the device: others see "Sa****". ---------- */
 const SCORES=self.CHEESE_SCORES||'https://scores.cheese-bandits.workers.dev/';
 const BK='cheese-top',tops={ids:{},best:{},q:[],seen:null};let busy=false,online=null,gid=null,tab='week',again=0;
@@ -7419,14 +7428,15 @@ const shown=n=>{const[a,b,c]=bare(n).split(' ');return c===undefined&&FIRST.incl
 const secret=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijklmnopqrstuvwxyz012345'[b%32]).join('');
 const keyOf=n=>{n=low(n);if(!Object.hasOwn(tops.ids,n)){tops.ids[n]=secret();saveTop()}return tops.ids[n]};
 function saveTop(){try{localStorage.setItem(BK,JSON.stringify(tops))}catch{}}
-const okList=L=>(Array.isArray(L)?L:[]).slice(0,100).filter(Array.isArray).map(r=>[String(r[0]).slice(0,NL+4),okHex(r[1])?r[1]:'#d32f3c',num(r[2],0,999)|0]),okPlace=p=>Array.isArray(p)?[num(p[0],1,1e6)|0,num(p[1],0,999)|0]:null;
+const okList=L=>(Array.isArray(L)?L:[]).slice(0,100).filter(Array.isArray).map(r=>[String(r[0]).slice(0,NL+4),okHex(r[1])?r[1]:'#d32f3c',num(r[2],0,1e7)|0]),okPlace=p=>Array.isArray(p)?[num(p[0],1,1e6)|0,num(p[1],0,1e7)|0]:null;
 function keep(j){return{week:okList(j.week),all:okList(j.all),wk:num(j.wk,0,1e6)||weekOf(Date.now())}}
 try{const b=JSON.parse(localStorage.getItem(BK));if(b){for(const n in b.ids)if(/^[a-z0-9]{20,40}$/.test(b.ids[n]))tops.ids[n]=b.ids[n];for(const n in b.best){const o=b.best[n];if(Array.isArray(o))tops.best[n]=o.slice(0,3).map(v=>num(v,0,999)|0)}if(b.best)for(const n in b.best)if(Array.isArray(b.best[n]))tops.best[n][1]=num(b.best[n][1],0,1e6)|0;
-    if(Array.isArray(b.q))tops.q=b.q.filter(r=>r&&/^[a-z0-9]{20,40}$/.test(r.k)&&r.p>0).slice(-20);if(b.seen)tops.seen=keep(b.seen)}
-  else{const o=JSON.parse(localStorage.getItem('cheese-chase')),n=tidy(o?.nn||''),p=Math.max(0,...Object.entries(o?.best||{}).filter(([k])=>k.endsWith('-2')).map(([,v])=>num(v,0,250)|0));if(n&&p)log(n,p,okHex(o.color)?o.color:'#d32f3c',Date.now()-8*864e5);saveTop()}}catch{} // the best solo game from before comes along
-function log(n,p,h,at=Date.now()){const w=weekOf(at),o=tops.best[low(n)]||[0,0,0];if(p<=o[0]&&(o[1]===w&&p<=o[2]||w<o[1]))return;tops.best[low(n)]=[Math.max(o[0],p),Math.max(o[1],w),w>o[1]?p:w===o[1]?Math.max(o[2],p):o[2]];tops.q.push({k:keyOf(n),n:shown(n),h,p,at});tops.q=tops.q.slice(-20);saveTop()}
-function record(){const m=mice[me()],p=m.home;if(!gid)return;gid=null;if(mins===2&&p>0&&!m.off)log(names[m.i],Math.min(p,250),COL[m.i]);upload();setTimeout(upload,3500)} // every device writes down its own mouse
-function halfway(stay){const g=gid;if(!g||mode==='over')return;record();if(stay)gid=g} // stopped early: the points still count
+    if(Array.isArray(b.q))tops.q=b.q.filter(r=>r&&/^[a-z0-9]{20,40}$/.test(r.k)&&r.p>=0).slice(-60);if(b.seen)tops.seen=keep(b.seen)}
+  saveTop()}catch{} // the best solo game from before comes along
+function log(n,p,h,g,m,at=Date.now()){const k=keyOf(n),r={k,n:shown(n),h,p,at,g,m};tops.q=tops.q.filter(q=>q.g!==g||q.k!==k);tops.q.push(r);tops.q=tops.q.slice(-60);saveTop()}
+function record(){const m=mice[me()];if(!gid||!m)return;const g=gid;gid=null;if(!m.off)log(names[m.i],Math.min(m.home,125*mins),COL[m.i],g,mins);upload();for(const t of[2500,6000,11000])setTimeout(upload,t)} // every device writes down its own mouse, every game, whatever the length
+function halfway(stay){const g=gid;if(!g||mode==='over'||count>0)return;record();if(stay)gid=g} // stopped early: the points still count, and the same game never counts twice
+const newGame=()=>secret().slice(0,16);
 async function upload(){if(!SCORES||!self.Peer)return;if(busy){again=1;return}busy=true;again=0;const rows=tops.q.slice(0,10),who=mine(),stop=new AbortController(),tm=setTimeout(()=>stop.abort(),12000);
   try{const r=await fetch(SCORES,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({k:keyOf(who),rows}),signal:stop.signal}),j=await r.json();if(!j.ok)throw 0;
     tops.seen=keep(j);tops.me={who:low(who),week:okPlace(j.me?.week),all:okPlace(j.me?.all),far:num(j.far,100,1e6)};tops.q=tops.q.filter(q=>!rows.includes(q));online=true;saveTop();if(tops.q.length)again=1}catch{online=false}
@@ -7434,7 +7444,8 @@ async function upload(){if(!SCORES||!self.Peer)return;if(busy){again=1;return}bu
 setInterval(()=>{if(!document.hidden&&(!$('board').hidden||mode==='over'||tops.q.length))upload()},20000);addEventListener('online',()=>upload());
 const mine=()=>(mode==='menu'?tidy($('nn').value):names[me()])||'Mouse';
 /* what to show: the list from online, and my own place in it, with my full name because only I can see that */
-function ranks(t){const S=tops.seen,n=mine(),L=S&&(t==='all'||S.wk===weekOf(Date.now()))?S[t].map(r=>({n:r[0],h:r[1],p:r[2]})):[],M=tops.me?.who===low(n)?tops.me[t]:null;if(M&&L[M[0]-1]?.p===M[1]&&M[0]<=100){Object.assign(L[M[0]-1],{n:bare(n),you:true});return{L,me:M,i:M[0]-1}}return{L,me:M,i:-1}}
+function ranks(t){const S=tops.seen,n=mine(),L=S&&(t==='all'||S.wk===weekOf(Date.now()))?S[t].map(r=>({n:r[0],h:r[1],p:r[2]})):[],M=tops.me?.who===low(n)?tops.me[t]:null;if(M&&L[M[0]-1]?.p===M[1]&&M[0]<=100){Object.assign(L[M[0]-1],{n:bare(n),you:true});return{L:known(L),me:M,i:M[0]-1}}return{L:known(L),me:M,i:-1}}
+function known(L){if(mode==='over')for(const m of mice)if(!m.off&&!m.bot&&m.i!==me()){const o=L.find(r=>!r.you&&r.n===shown(names[m.i])&&r.h===COL[m.i]);if(o)o.n=bare(names[m.i])}return L}
 function line(rk,o){const r=document.createElement('li');if(rk>0&&rk<4)r.classList.add('m'+rk);if(o.you)r.classList.add('you');for(const[c,v]of[['rk',rk],['nm',o.n],['pt',pts(o.p)]]){const e=document.createElement('span');e.className=c;e.textContent=v;if(c==='rk')e.style.background=dark(o.h);r.append(e)}if(o.you){const e=document.createElement('b');e.textContent='You';r.querySelector('.nm').append(' ',e)}return r}
 const myLine=M=>{const r=line(M[0]>(tops.me.far||5000)?'…':M[0].toLocaleString('en-US'),{n:bare(mine()),p:M[1],h:mode==='menu'?$('hue').value:COL[me()],you:true});r.classList.add('far');return r};
 function podium(L){const c=$('pod'),o=g;c.hidden=!L.length;if(!L.length)return;c.width=1120;c.height=520;g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
@@ -7445,8 +7456,8 @@ function podium(L){const c=$('pod'),o=g;c.hidden=!L.length;if(!L.length)return;c
 const NOTE=()=>!SCORES||!self.Peer?'The leaderboard lives on the game’s own web page.':online===false?'You are offline. Your scores are saved and will be sent later.':busy&&!tops.seen?'Getting the scores…':'';
 function drawBoard(){const T=tab==='week',{L,me,i}=ranks(tab),M=i>=0&&i<5?null:me;for(const[b,on]of[['tTop',T],['tAll',!T]])$(b).setAttribute('aria-pressed',on);podium(L);
   $('brows').replaceChildren(...L.map((o,i)=>line(i+1,o)));$('bme').replaceChildren(...(M?[myLine(M)]:[]));$('bme').hidden=!M;
-  $('bnone').hidden=L.length>0;$('bnone').textContent=T?'Nobody is on this week’s list yet. Be the first!':'No scores yet. Be the first!';$('bnote').textContent=NOTE()||(T?'Best 2-minute game of each mouse. Starts over every Monday.':'Best 2-minute game of each mouse, ever.')}
-function drawMini(){const{L,me:M,i}=ranks('week'),S=L.map((o,n)=>[o,n]).filter(([,n])=>n<3||n===i);$('mrows').replaceChildren(...S.map(([o,n])=>line(n+1,o)),...(M&&i<0?[myLine(M)]:[]));$('mnote').textContent=mins!==2?'Only 2-minute games count for the leaderboard.':NOTE()||(S.length?'':'Getting the scores…')}
+  $('bnone').hidden=L.length>0;$('bnone').textContent=T?'Nobody is on this week’s list yet. Be the first!':'No scores yet. Be the first!';$('bnote').textContent=NOTE()||(T?'Every game adds to your points. Starts over every Monday.':'Every game adds to your points.')}
+function drawMini(){const{L,me:M,i}=ranks('week'),S=L.map((o,n)=>[o,n]).filter(([,n])=>n<8||n===i);$('mrows').replaceChildren(...S.map(([o,n])=>line(n+1,o)),...(M&&i<0?[myLine(M)]:[]));$('mnote').textContent=NOTE()||(S.length?'':'Getting the scores…')}
 function redraw(){if(!$('board').hidden)drawBoard();if(mode==='over')drawMini()}
 /* ---------- The photo at the end ---------- */
 const GAGS=['Smells funny','Cried over spilled cheese','Hid in a present','Hugged the cat'];
@@ -7939,6 +7950,7 @@ function sfx(k,n=0){if(FEEL[k]&&mode!=='menu')native('feel',{how:FEEL[k]});if(hu
   else if(k==='grow'){[[131,196],[165,247],[196,294],[262,392]].forEach(([a,b],i)=>tone(a,t+i*.09,.7,.13,'triangle',b));tone(65,t,.8,.2,'sine',98)} // a warm "ta-daaa"
   else if(k==='sweep'){tone(300,t,.35,.12,'triangle',1100);tone(900,t+.3,.45,.09,'triangle',240)}
   else if(k==='thud')tone(95,t,.13,.16,'sine',52);
+  else if(k==='smash'){tone(120,t,.5,.42,'sawtooth',34);tone(70,t+.02,.6,.4,'sine',30);for(let i=0;i<9;i++)tone(rnd(140,620),t+.03+i*.045,.07,.13*(1-i*.08),'square',rnd(60,130))} // crash, and the stones tumble
   else if(k==='clop'){tone(760,t,.045,.07,'triangle',520);tone(980,t+.06,.04,.05,'triangle',700)}
   else if(k==='neigh'){[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.06,.25,.1,'triangle'));for(let i=0;i<4;i++)sfxClop(t+.3+i*.11)}
   else if(k==='throw')tone(420,t,.12,.09,'sine',980);
@@ -7979,7 +7991,7 @@ const lay=()=>{const was=turned;turned=mode!=='menu'&&PHONE()&&innerHeight>inner
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r=0){r=(Array.isArray(r)?r:[r,r,r,r]).map(v=>Math.max(0,Math.min(v,w/2,h/2)));this.moveTo(x+r[0],y);this.arcTo(x+w,y,x+w,y+h,r[1]);this.arcTo(x+w,y+h,x,y+h,r[2]);this.arcTo(x,y+h,x,y,r[3]);this.arcTo(x,y,x+w,y,r[0]);this.closePath()}; // older iPhones
 const askPause=()=>net.role==='guest'?ask('p'):pause();
 function show(m){mode=m;native('awake',{on:m==='play'});lay();pads.forEach(p=>{letGo(p);p.hit=false});app.classList.toggle('playing',m!=='menu');document.documentElement.classList.toggle('play',m!=='menu');lay();if(m!=='menu')scrollTo(0,0);$('app').classList.toggle('menu',m==='menu');$('menu').hidden=m!=='menu';$('paused').hidden=m!=='pause';$('over').hidden=m!=='over';$('board').hidden=$('share').hidden=true;place();if(m==='over'){drawMini();$('over').scrollTop=0}}
-function start(){setTimeout(()=>{if(turned)note('Turn your phone sideways')},60);ptr.ready=true;ptr.far=0;gid=1;for(const k in keys)keys[k]=false;document.activeElement?.blur();reset();count=5;ni=beat=nextT=lap=0;show('play')}
+function start(){setTimeout(()=>{if(turned)note('Turn your phone sideways')},60);ptr.ready=true;ptr.far=0;gid=newGame();for(const k in keys)keys[k]=false;document.activeElement?.blur();reset();count=5;ni=beat=nextT=lap=0;show('play')}
 const foes=[];while(foes.length<3){const n=silly();if(!foes.includes(n))foes.push(n)}
 const picked=n=>+(document.querySelector(`[name=${n}]:checked`)?.value??0);
 const wear=()=>{swatches();$('card-nn').style.background=dark($('hue').value);if(net.role)return;const a=[$('hue').value];for(const p of['#1f9066','#2f7fd6','#9450c8'])a.push(apart(p,a));paint(a);names[0]=tidy($('nn').value)||'Mouse';foes.forEach((n,i)=>names[i+1]=uniq(n,names.slice(0,i+1)))};
@@ -8176,8 +8188,23 @@ let flames=[],lamps=[],tableM,sleepers=[],granny3,moving;
 function floor(x,z,w,d,f,c,rep){const o=new A.Mesh(new A.PlaneGeometry(w,d),new A.MeshStandardMaterial({map:tex(1024,1024,f(c),rep),roughness:.82}));o.rotation.x=-PI/2;o.position.set(x+w/2,0,z+d/2);o.receiveShadow=true;root.add(o)}
 function slab(w,h,d,x,y,z,f,c,rep,cast=true){const m=new A.MeshStandardMaterial({map:tex(512,512,f(c),rep),roughness:.85}),o=new A.Mesh(new A.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;root.add(o);return o}
 function sign(s,x,y,z,w,h=w*.23){const G=new A.Group(),k=5,F=c=>{const X=w*k,Y=h*k;planks('#9a5f30')(c,X,Y*3);c.fillStyle='#fff1d0';c.beginPath();c.roundRect(k*5,k*5,X-k*10,Y-k*10,k*5);c.fill();c.globalAlpha=.16;for(let i=0;i<26;i++){c.strokeStyle=i%2?'#c08a4a':'#ffffff';c.lineWidth=R(2,6);const a=R(k*8,X-k*8),b=R(k*8,Y-k*8);c.beginPath();c.moveTo(a,b);c.lineTo(Math.min(X-k*8,a+R(40,160)),b+R(-3,3));c.stroke()}c.globalAlpha=1;let f=Y*.56;c.font=`800 ${f}px "Baloo 2","Trebuchet MS",sans-serif`;f*=Math.min(1,(X-k*26)/c.measureText(s).width);c.font=`800 ${f}px "Baloo 2","Trebuchet MS",sans-serif`;c.textAlign='center';const q=c.measureText('Gh');c.fillStyle='#5a2436';c.fillText(s,X/2,Y/2+(q.actualBoundingBoxAscent)/2)},side=new A.MeshStandardMaterial({color:'#6b3f22'}),o=new A.Mesh(new A.BoxGeometry(w,h,8),[...Array(6)].map((_,i)=>i===4?new A.MeshBasicMaterial({map:tex(w*k,h*k,F),color:'#f3e6da'}):side));o.castShadow=true;G.add(o);mesh([-1,1].flatMap(q=>[piece(cyl(1.6,1.6,20,6),'#4a4658',q*w*.36,h/2+9,0),piece(sph(3.6,10),'#ffcf5a',q*w*.36,h/2-2,5)]),solid,G);G.position.set(x,y,z);G.rotation.x=-.42;root.add(G)}
-function arches(x,t,h,gaps,c){const s=new A.Shape();s.moveTo(180,0);let p=180;for(const[a,b]of gaps){s.lineTo(a,0);s.lineTo(a,40);s.absarc((a+b)/2,40,(b-a)/2,PI,0,true);s.lineTo(b,0);p=b}s.lineTo(885,0);s.lineTo(885,h*.45);s.lineTo(850,h*.52);s.lineTo(820,h);s.lineTo(180,h);const e=new A.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:14}),T2=tex(512,512,stones(c,5));T2.wrapS=T2.wrapT=A.RepeatWrapping;T2.repeat.set(1/210,1/150);const o=new A.Mesh(e,new A.MeshStandardMaterial({map:T2,roughness:.88}));o.rotation.y=-PI/2;o.position.x=x+t;o.castShadow=o.receiveShadow=true;root.add(o);
-  const L=[];for(const[a,b]of gaps)for(const X of[x-3,x+t+3])for(let i=0;i<=8;i++){const q=PI*i/8;L.push(piece(box(9,17,15,3),i===4?'#ffc65a':shade(c,.13),X,40+Math.sin(q)*47,(a+b)/2-Math.cos(q)*47,q-PI/2,0,0))}mesh(L)}
+/* an inner wall: arches, and every hole a big mouse has made in it, with broken edges and rubble */
+const jit=n=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)};let innerW=[];
+function arches(n,h,c){const{x,w:t,gaps}=INNER[n],T2=tex(512,512,stones(c,5));T2.wrapS=T2.wrapT=A.RepeatWrapping;T2.repeat.set(1/210,1/150);const G=new A.Group();root.add(G);
+  const trims=gaps.map(([a,b])=>{const L=[];for(const X of[x-3,x+t+3])for(let i=0;i<=8;i++){const q=PI*i/8;L.push(piece(box(9,17,15,3),i===4?'#ffc65a':shade(c,.13),X,40+Math.sin(q)*47,(a+b)/2-Math.cos(q)*47,q-PI/2,0,0))}return mesh(L,solid,G)});
+  innerW[n]={n,h,c,x,t,gaps,G,trims,mat:new A.MeshStandardMaterial({map:T2,roughness:.88}),body:null,rub:null};shapeWall(innerW[n])}
+function shapeWall(I){const{n,h,c,x,t,gaps,G,trims}=I,top=z=>z<=820?h:z<=850?lerp(h,h*.52,(z-820)/30):lerp(h*.52,h*.45,(z-850)/35),J=[0,.22,.45,.7,1];
+  let cut=holes[n].map(y=>[y-WIDE-4,y+WIDE+4,y]);for(const g of gaps)for(const q of cut)if(q[0]<g[1]+10&&q[1]>g[0]-10){q[0]=Math.min(q[0],g[0]);q[1]=Math.max(q[1],g[1])}
+  cut.sort((a,b)=>a[0]-b[0]);cut=cut.reduce((L,q)=>{const l=L[L.length-1];if(l&&q[0]<l[1]+18)l[1]=Math.max(l[1],q[1]);else L.push([...q]);return L},[]);
+  const open=gaps.map(g=>!cut.some(q=>q[0]<g[1]&&q[1]>g[0]));trims.forEach((m,i)=>m.visible=open[i]);
+  const seg=[];let p=180;for(const q of cut){if(q[0]-p>14)seg.push([p,q[0],p>180,true]);p=q[1]}if(885-p>14)seg.push([p,885,p>180,false]);
+  const shapes=seg.map(([a,b,ja,jb])=>{const s=new A.Shape(),W=b-a,k=Math.min(1,W/60);s.moveTo(a,0);gaps.forEach(([u,w],i)=>{if(open[i]&&u>a&&w<b){s.lineTo(u,0);s.lineTo(u,40);s.absarc((u+w)/2,40,(w-u)/2,PI,0,true);s.lineTo(w,0)}});s.lineTo(b,0);
+    const H1=top(b),H0=top(a);if(jb)J.slice(1).forEach((f,i)=>s.lineTo(b-k*(f*20+(jit(b+i*7)-.35)*17),H1*f*(i===3?.78+jit(b)*.2:1)));else s.lineTo(b,H1);
+    for(const z of[850,820])if(z<b-24&&z>a+24)s.lineTo(z,top(z));
+    if(ja)J.slice(1).reverse().forEach((f,i)=>s.lineTo(a+k*(f*20+(jit(a+i*5)-.35)*17),H0*f*(i===0?.78+jit(a)*.2:1)));else s.lineTo(a,H0);return s});
+  if(I.body){I.body.geometry.dispose();G.remove(I.body)}if(I.rub){I.rub.geometry.dispose();G.remove(I.rub);I.rub=null}
+  I.body=new A.Mesh(new A.ExtrudeGeometry(shapes,{depth:t,bevelEnabled:false,curveSegments:14}),I.mat);I.body.rotation.y=-PI/2;I.body.position.x=x+t;I.body.castShadow=I.body.receiveShadow=true;G.add(I.body);
+  if(holes[n].length){const L=[];for(const y of holes[n])for(let i=0;i<15;i++){const a=jit(y+i),b=jit(y*3+i*2),q=jit(y*5+i*3),z=9+q*17,side=i%2?1:-1;L.push(piece(box(z*1.25,z*.8,z,3),shade(c,(q-.5)*.24),x+t/2+(a-.5)*(i<8?56:120),z*.3,y+side*(i<8?WIDE-6-b*16:b*WIDE*.8),a*.7,b*3,q*.7))}I.rub=mesh(L,solid,G)}}
 function gift(L,x,y,z,s,c,r,a=0){L.push(piece(box(s,s*.8,s,4),c,x,y+s*.4,z,0,a),piece(box(s*1.03,s*.82,s*.17,1),r,x,y+s*.4,z,0,a),piece(box(s*.17,s*.82,s*1.03,1),r,x,y+s*.4,z,0,a));for(const q of[-1,1])L.push(piece(tor(s*.15,s*.05),r,x+q*s*.13*Math.cos(a),y+s*.93,z-q*s*.13*Math.sin(a),0,a,q*.6))}
 function pumpkin(x,y,z,r,face=true){const L=[];for(let i=0;i<9;i++){const a=i/9*PI*2;L.push(piece(sph(r*.62,12),i%2?'#f0801c':'#e56e10',x+Math.cos(a)*r*.46,y+r*.72,z+Math.sin(a)*r*.46,0,0,0,1,1.16,1))}L.push(piece(tube([[0,0,0],[2,r*.3,0],[r*.2,r*.5,0]],r*.13,8,6),'#5d7a2a',x,y+r*1.36,z));mesh(L);
   if(face){const S=[[[-.52,.86],[-.16,.86],[-.32,1.2]],[[.16,.86],[.52,.86],[.32,1.2]],[[-.58,.62],[-.34,.4],[-.16,.52],[0,.34],[.18,.52],[.34,.4],[.58,.62],[.3,.24],[-.3,.24]]].map(P=>{const s=new A.Shape();P.forEach(([a,b],i)=>s[i?'lineTo':'moveTo'](a*r,b*r));return new A.ShapeGeometry(s)});for(const q of S){const o=new A.Mesh(q,lit('#ffd84a'));o.position.set(x,y-r*.02,z+r*1.075);root.add(o)}lamps.push([halo('#ff9a2a',x,y+r*.8,z+r*1.2,r*4,.7),.7])}}
@@ -8222,7 +8249,7 @@ function build(){
   // right wall with the two burglar gaps
   L.push(piece(box(22,120,716,7),W1,1597,60,530),piece(box(24,12,720,4),W2,1594,122,530));for(const[,z]of DOORS){L.push(piece(sph(31,18),'#5a3a22',1587,14,z,0,0,0,.14,1.12,1));const o=new A.Mesh(new A.SphereGeometry(27,18,12),lit('#07040c'));o.scale.set(.2,1.12,1);o.position.set(1583,12,z);root.add(o)}
   mesh(L);
-  arches(962,38,118,[[210,290],[690,770]],spooky?'#6a6088':'#a08474');arches(1310,35,118,[[480,560]],spooky?'#6a6088':'#a08474');
+  arches(0,118,spooky?'#6a6088':'#a08474');arches(1,118,spooky?'#6a6088':'#a08474');wallKey=holes.join('|');
   slab(310,60,27,1155,30,192,stones,'#7d675c',[2,.5]);slab(150,72,180,1155,36,385,stones,spooky?'#655b80':'#94796b',[1,.8]);slab(150,58,120,1155,29,625,stones,spooky?'#655b80':'#94796b',[1,.6]);slab(310,26,104,1155,13,834,stones,'#7d675c',[2,.8]);
   {const Q=[];for(const[x,z,h]of[[1155,385,72],[1155,625,58]]){const w=150,d=h===72?180:120;Q.push(piece(box(w+10,9,d+10,4),'#c9a183',x,h+3,z))}
    // little treasures on the stone blocks: a mushroom house, books, potions
@@ -8293,11 +8320,28 @@ const C4=new A.Color(),shine=(x,z,w,c,k)=>{if(nShine<60){shines.setMatrixAt(nShi
 const M4=new A.Matrix4(),blob=(x,z,w,d=w*.62)=>{if(nShadow<90)shadows.setMatrixAt(nShadow++,M4.makeScale(w,1,d).setPosition(x,2.2,z))};
 /* paint the whole house once: only after a change of theme or screen size */
 const WARM=col('#ffe2a0');let sharp=0;
-function bake(FW,FH){sharp||=Math.max(1,rate);const k=Math.min(1,4096/Math.max(FW,FH)/sharp,Math.sqrt((SLIM?3.2e6:4.6e6)/(FW*FH*sharp*sharp))),w=Math.round(FW*sharp*k),h=Math.round(FH*sharp*k);rtB?.dispose();
+function bake(FW,FH){if(patch){sunAt();for(const t of patch.T)t.t?.dispose();patch=null}sharp||=Math.max(1,rate);const k=Math.min(1,4096/Math.max(FW,FH)/sharp,Math.sqrt((SLIM?3.2e6:4.6e6)/(FW*FH*sharp*sharp))),w=Math.round(FW*sharp*k),h=Math.round(FH*sharp*k);rtB?.dispose();
   const tMap=new A.WebGLRenderTarget(w,h,{type:A.HalfFloatType,samples:SLIM?2:4,depthTexture:new A.DepthTexture(w,h,A.UnsignedIntType)});rtB=new A.WebGLRenderTarget(w,h,{depthTexture:new A.DepthTexture(w,h,A.UnsignedIntType)});camera.clearViewOffset();ren.shadowMap.needsUpdate=true;ren.setRenderTarget(tMap);ren.clear();ren.render(room,camera);
-  // give it its final colors now, so that a frame only has to copy it
-  const m=new A.ShaderMaterial({uniforms:{t:{value:tMap.texture},d:{value:tMap.depthTexture},e:{value:1.2}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D t;uniform highp sampler2D d;uniform float e;void main(){vec3 c=max(texture2D(t,u).rgb,0.)*e;float s=.8-.04,x=min(c.r,min(c.g,c.b)),f=x<.08?x-6.25*x*x:.04;c-=f;float p=max(c.r,max(c.g,c.b));if(p>=s){float d=1.-s,n=1.-d*d/(p+d-s);c*=n/p;float g=1.-1./(.15*(p-n)+1.);c=mix(c,vec3(n),g);}
-    c=mix(1.055*pow(c,vec3(.41666))-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));gl_FragColor=vec4(c,1.);gl_FragDepth=texture2D(d,u).r;}`,depthFunc:A.AlwaysDepth,toneMapped:false}),sc=new A.Scene(),q=new A.Mesh(new A.PlaneGeometry(2,2),m);q.frustumCulled=false;sc.add(q);ren.setRenderTarget(rtB);ren.clear();ren.render(sc,camera);ren.setRenderTarget(null);m.dispose();q.geometry.dispose();tMap.dispose();sun.shadow.map?.dispose();sun.shadow.map=null;quadM.uniforms.c.value=rtB.texture;quadM.uniforms.d.value=rtB.depthTexture}
+  finish(tMap);tMap.dispose();sun.shadow.map?.dispose();sun.shadow.map=null;quadM.uniforms.c.value=rtB.texture;quadM.uniforms.d.value=rtB.depthTexture;if(patch){sunAt();patch=null}}
+const sunAt=(x=800,z=530,r=0)=>{const s=sun.shadow,c=s.camera;sun.position.set(x-420,900,z+430);sun.target.position.set(x,0,z);Object.assign(c,r?{left:-r,right:r,top:r,bottom:-r}:{left:-1000,right:1000,top:720,bottom:-720});c.updateProjectionMatrix();const k=r?Math.round(r*2.05):2048;s.mapSize.set(k,k);sun.updateMatrixWorld();sun.target.updateMatrixWorld()}; // the same light, looking at the whole house or only at one corner
+let inkM,inkS;
+function finish(t){ // final colors now, so that a frame only has to copy
+  if(!inkS){inkM=new A.ShaderMaterial({uniforms:{px:{value:new A.Vector2()},R0:{value:20},nf:{value:new A.Vector2(NEAR,FAR)},t:{value:null},d:{value:null},e:{value:1.2}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 u;uniform sampler2D t;uniform highp sampler2D d;uniform float e,R0;uniform vec2 px,nf;float lin(vec2 q){float z=texture2D(d,q).r;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
+  float corner(){float z=lin(u);if(z>nf.y*.96)return 1.;float a=lin(u+vec2(px.x,0.))-z,b=z-lin(u-vec2(px.x,0.)),k=lin(u+vec2(0.,px.y))-z,g=z-lin(u-vec2(0.,px.y));vec2 s=vec2(abs(a)<abs(b)?a:b,abs(k)<abs(g)?k:g);float o=0.;for(int i=0;i<30;i++){float f=float(i)+.5,r=sqrt(f/30.),w=f*2.399963;vec2 q=vec2(cos(w),sin(w))*r*R0;float h=z+dot(s,q)-lin(u+q*px);o+=smoothstep(1.5,9.,h)*(1.-smoothstep(34.,96.,h))*(1.15-r*.5);}return 1.-min(.62,o/30.*1.5);}
+  void main(){vec3 c=max(texture2D(t,u).rgb,0.)*e;float ao=corner();c*=mix(vec3(.62,.5,.74)*ao,vec3(1.),ao);float lu=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(lu),c,1.12),0.);c*=1.+.10*smoothstep(.05,.5,lu);float s=.8-.04,x=min(c.r,min(c.g,c.b)),f=x<.08?x-6.25*x*x:.04;c-=f;float p=max(c.r,max(c.g,c.b));if(p>=s){float d=1.-s,n=1.-d*d/(p+d-s);c*=n/p;float g=1.-1./(.15*(p-n)+1.);c=mix(c,vec3(n),g);}
+    c=mix(1.055*pow(c,vec3(.41666))-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));gl_FragColor=vec4(c,1.);gl_FragDepth=texture2D(d,u).r;}`,depthFunc:A.AlwaysDepth,toneMapped:false});inkS=new A.Scene();const q=new A.Mesh(new A.PlaneGeometry(2,2),inkM);q.frustumCulled=false;inkS.add(q)}inkM.uniforms.px.value.set(1/t.width,1/t.height);inkM.uniforms.R0.value=rtB.width/1700*42;inkM.uniforms.t.value=t.texture;inkM.uniforms.d.value=t.depthTexture;ren.setRenderTarget(rtB);ren.render(inkS,camera);ren.setRenderTarget(null)}
+/* a wall broke: repaint only that corner of the house, one small step per frame */
+let wallKey='',patch=null;
+function mend(){const key=holes.join('|');
+  if(key!==wallKey&&!patch){const was=wallKey.split('|').map(q=>q?q.split(',').map(Number):[]),N=[];holes.forEach((l,n)=>l.forEach(y=>{if(!was[n]?.includes(y))N.push([n,y])}));const back=was.some((l,n)=>l.some(y=>!holes[n].includes(y)));wallKey=key;for(const I of innerW)shapeWall(I);if(back){baked='';return} // a new game: the walls stand again
+    camera.clearViewOffset();camera.updateMatrixWorld();let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[n,y]of N){const x=innerW[n].x;for(const X of[x-100,x+190])for(const Y of[0,150])for(const Z of[y-220,y+150]){v3.set(X,Y,Z).project(camera);const px=(v3.x+1)/2*rtB.width,py=(1-v3.y)/2*rtB.height;a=Math.min(a,px);b=Math.min(b,py);c=Math.max(c,px);d=Math.max(d,py)}}
+    a=clamp(Math.floor(a),0,rtB.width-8);b=clamp(Math.floor(b),0,rtB.height-8);const X=Math.min(rtB.width,Math.ceil(c)),Y=Math.min(rtB.height,Math.ceil(d)),P=Math.round(rtB.width/34),n=Math.max(1,Math.ceil((X-a)*(Y-b)/2.4e5)),T=[];
+    for(let i=0;i<n;i++){const q={x:a,X,y:Math.round(b+(Y-b)*i/n),Y:Math.round(b+(Y-b)*(i+1)/n)},x=Math.max(0,a-P),y=Math.max(0,q.y-P);T.push({q,x,y,w:Math.min(rtB.width,X+P)-x,h:Math.min(rtB.height,q.Y+P)-y})}
+    patch={T,s:0,c:N.reduce((s,[n,y])=>[s[0]+innerW[n].x/N.length,s[1]+y/N.length],[0,0]),r:N.length>1?760:330};return}
+  if(!patch)return;const p=patch,t=p.T[0];
+  if(p.s===0){const o=new A.WebGLRenderTarget(4,4,{type:A.HalfFloatType});camera.setViewOffset(rtB.width,rtB.height,t.x,t.y,1,1);sunAt(p.c[0],p.c[1],p.r);ren.shadowMap.needsUpdate=true;ren.setRenderTarget(o);ren.render(room,camera);ren.setRenderTarget(null);o.dispose();p.s=1}
+  else if(p.s===1){t.t=new A.WebGLRenderTarget(t.w,t.h,{type:A.HalfFloatType,samples:SLIM?2:4,depthTexture:new A.DepthTexture(t.w,t.h,A.UnsignedIntType)});camera.setViewOffset(rtB.width,rtB.height,t.x,t.y,t.w,t.h);ren.setRenderTarget(t.t);ren.clear();ren.render(room,camera);ren.setRenderTarget(null);p.s=2}
+  else{rtB.viewport.set(t.x,rtB.height-t.y-t.h,t.w,t.h);rtB.scissor.set(t.q.x,rtB.height-t.q.Y,t.q.X-t.q.x,t.q.Y-t.q.y);rtB.scissorTest=true;finish(t.t);rtB.scissorTest=false;rtB.viewport.set(0,0,rtB.width,rtB.height);rtB.scissor.set(0,0,rtB.width,rtB.height);t.t.dispose();p.T.shift();p.s=1;if(!p.T.length){sun.shadow.map?.dispose();sun.shadow.map=null;sunAt();patch=null}}}
 /* stand where the whole house just fits */
 function stand(asp){camera.aspect=asp;camera.clearViewOffset();camera.updateProjectionMatrix();let a=900,b=4000;const p=.78;for(let i=0;i<22;i++){const d=(a+b)/2;camera.position.set(800,Math.sin(p)*d,500+Math.cos(p)*d);camera.lookAt(800,0,500);camera.updateMatrixWorld();const fit=HOUSE.every(q=>{v3.set(...q).project(camera);return Math.abs(v3.x)<.995&&v3.y>-.97&&v3.y<.84});fit?b=d:a=d}}
 const walk=(G,o,x,z,dt,turn=11)=>{const dx=x-(G.px??x),dz=z-(G.pz??z),v=dt>0?hyp(dx,dz)/dt:0;G.px=x;G.pz=z;G.sp=lerp(G.sp,v>900?0:v,1-Math.exp(-12*dt));if(G.sp>24&&hyp(dx,dz)>.05)G.want=Math.atan2(dx,dz);G.want??=o.face>0?1.1:-1.1;let d=(G.want-G.ang+PI*3)%(PI*2)-PI;G.ang+=d*(1-Math.exp(-turn*dt));G.rotation.y=G.ang;G.position.x=x;G.position.z=z;return G.sp};
@@ -8319,7 +8363,7 @@ function frame(){if(!ready)init();const now=performance.now(),raw=now-last;if(mo
   if(themeKey!==holKey){themeKey=holKey;const a=performance.now();build();T0=Math.round(performance.now()-a)}
   if(!cat3d){cat3d=cat3(GINGER,{coll:th.a});kit3d=cat3(SILVER,{kit:true})}if(!cat3d.parent)moving.add(cat3d,kit3d);
   // the frame around the whole house, and how close we look
-  const menu=mode==='menu',asp=w/h,Zm=menu?1:asp<1.2?1:w<960?1.5:1.28,A0=16/9,FW=Math.round(Math.max(w*Zm,h*A0*(asp<1.2?1.16:1.02))),FH=Math.round(FW/A0),key=[FW,FH,0,themeKey].join();if(key!==baked){if(!baked||baked.split(',')[3]!==themeKey||now-shut>250){baked=key;stand(A0);box3=[FW,FH];bake(FW,FH);ox=-1}}else shut=now;nShadow=0;nShine=0;
+  const menu=mode==='menu',asp=w/h,Zm=menu?1:asp<1.2?1:w<960?1.5:1.28,A0=16/9,FW=Math.round(Math.max(w*Zm,h*A0*(asp<1.2?1.16:1.02))),FH=Math.round(FW/A0),key=[FW,FH,0,themeKey].join();if(key!==baked){if(!baked||baked.split(',')[3]!==themeKey||now-shut>250){baked=key;stand(A0);box3=[FW,FH];bake(FW,FH);ox=-1}}else shut=now;if(key===baked)mend();nShadow=0;nShine=0;
   if(mode==='menu'||count>0||!todo||todo.length)prepare();
   // plates and the cheese on them
   const pk=plates.map(i=>i+COL[i]+HOME[i]).join();if(pk!==plateKey){plateKey=pk;if(plateG)moving.remove(plateG);plateG=new A.Group();moving.add(plateG);plateG.p={};for(const i of plates){const[x,z]=HOME[i],q=crowd()?.82:1;mesh([piece(cyl(58*q,50*q,7,32),COL[i],x,4,z,0,0,0,1,1,.62),piece(cyl(43*q,40*q,3,30),'#fff6e6',x,7.4,z,0,0,0,1,1,.62)],quick,plateG);const p=new A.InstancedMesh((wedge3('norm'),CH.norm),CH.normM,20);p.count=0;p.frustumCulled=false;p.position.set(x,9,z);p.n=0;plateG.add(p);plateG.p[i]=p}}
