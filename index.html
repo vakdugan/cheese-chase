@@ -7109,20 +7109,21 @@ function onMsg(d,from){
 const watchOnly=w=>{net.watch=w;net.wAt=performance.now();net.sent=0;if(w)net.slot=-1;else net.crowd=false;fanBar()};
 function netFrame(now){
   if(!net.role||!net.io)return;
+  const gap=net.last?now-net.last:0;net.last=now;if(gap>2000){for(const c of[...net.slots,...net.fans.values()])if(c)c.seen+=gap;if(net.seen)net.seen+=gap} // I was away, not they
   if(now-net.sent>=(net.watch&&net.live?700:50)){net.sent=now;
     net.io.send(net.role==='host'?snapshot():{v:VER,n:++net.tick,nm:$('nn').value,cl:$('hue').value,wc:net.want||undefined,x:r2(net.own[0]),y:r2(net.own[1]),d:net.down,h:net.hits,z:net.zooms,c:net.cmds,k:net.cmd,w:net.watch?1:undefined})}
   if(net.watch!==app.classList.contains('watching')||net.watch&&net.tick%2)fanBar();
-  if(net.role==='guest'){const age=net.seen?now-net.seen:0;$('wait').hidden=!net.live||age<2500;$('wait').textContent=`Waiting for ${names[0]}…`;if(age>45000)leave('The other device is gone. Start a new game to play again.');return}
+  if(net.role==='guest'){if(!net.seen){seek(now);return}const age=now-net.seen;if(!net.live){if(age>6e5)return leave('The other device is gone. Start a new game to play again.');if(age>8000)$('lmsg').textContent=`Waiting for ${names[0]} to come back to the game screen…`;return}$('wait').hidden=!net.live||age<2500;$('wait').textContent=`Waiting for ${names[0]}…`;if(age>45000)leave('The other device is gone. Start a new game to play again.');return}
   for(const[k,t]of net.full)if(now-t>4000)net.full.delete(k);for(const[k,f]of net.fans)if(now-f.seen>30000){net.fans.delete(k);roster()}
   let slow='';net.slots.forEach((c,i)=>{if(!c)return;const age=now-c.seen;if(age>30000)dropSlot(i,'is gone');else if(age>2500)slow=c.name||names[i]});
   $('wait').hidden=!net.live||!slow;if(slow)$('wait').textContent=`Waiting for ${slow}…`}
 function dropSlot(i,why){const n=names[i];net.slots[i]=null;if(net.live){if(!net.slots.some(Boolean)&&!fill)return leave(`${n} ${why}.`);seatBots();mice[i]=fresh(i,active().includes(i));layout();say(845,470,`${n} ${why}`)}roster()}
 function seatBots(){if(net.role!=='host')return;const h=[...COL];for(const i of[1,2,3])if(robo(i)){const o=active().filter(k=>k<i||net.slots[k]).filter(k=>k!==i);names[i]=uniq(foes[i-1],o.map(k=>names[k]));h[i]=apart(h[i],o.map(k=>h[k]))}paint(h)}
 const roster=()=>{if(net.role==='host'){const max=3-net.slots.filter(Boolean).length;if(!net.live)fill=Math.min(fill,max);for(const n of[1,2,3])$('fill'+n).disabled=n>max;$('fill'+Math.min(fill,max)).checked=true;$('fillt').textContent=max?`Add computer mice (up to ${max})`:'All 4 places are taken'}seatBots();swatches();const robot=i=>net.role==='host'?robo(i):net.bots.includes(i);$('lbots').hidden=net.role!=='host';$('ldiff').hidden=!fill;const A=active();$('lwho').replaceChildren(...A.map(i=>{const e=document.createElement('span'),d=document.createElement('i');d.style.background=COL[i];e.append(d,names[i]+(i===me()?' (you)':robot(i)?' (computer)':''));return e}));$('bStart').hidden=net.role!=='host';$('bStart').disabled=A.length<2;const F=net.role==='host'?[...net.fans.values()].map(f=>f.name):net.fa;$('lfans').hidden=!F.length;$('lfans').textContent=`Watching: ${F.join(', ')}`;$('lcol').hidden=net.watch;$('bSwap').hidden=net.role!=='guest';$('bSwap').textContent=net.watch?'Play too':'Just watch';$('bSwap').disabled=net.watch&&!net.room;
-  if(net.role==='host'){$('lmsg').textContent=A.length<2?'Waiting for players to join…':A.length<4?'Press Start when everyone is here. Up to 4 can play.':'All 4 players are here!';net.io?.open?.(A.length<4)}};
+  if(net.role==='host'){$('lmsg').textContent=A.length<2?'Waiting for players to join… After sending the link, come back to this screen.':A.length<4?'Press Start when everyone is here. Up to 4 can play.':'All 4 players are here!';net.io?.open?.(A.length<4)}};
 function leave(msg=''){halfway();const io=net.io,r=net.role;net.fans.clear();Object.assign(net,{role:null,live:false,io:null,peer:null,watch:false,crowd:false,fa:[],slots:[],seen:0,le:-1,mode:'',own:[0,0,0],down:0,ev:[]});
   if(io){try{io.send(r==='host'?{v:VER,m:'quit',n:-1}:{v:VER,bye:1})}catch{}setTimeout(()=>io.close(),600)}
-  $('lobby').hidden=$('wait').hidden=true;uninvite();fanBar();menu();$('netmsg').textContent=msg}
+  $('lobby').hidden=$('wait').hidden=true;keepRoom();uninvite();fanBar();menu();$('netmsg').textContent=msg}
 const inviteURL=()=>location.origin+location.pathname+'#'+net.code;
 function invite(){const m=/^#(\d{4})$/.exec(location.hash);if(!self.WEB||!m||net.role)return;$('pl3').checked=true;$('jc').value=m[1];app.classList.add('invite');choose();$('netmsg').textContent='You are invited to play! Type your name and press Join, or Watch to only look on.'}
 function uninvite(){app.classList.remove('invite');if(self.WEB&&location.hash)history.replaceState(null,'',location.pathname)}
@@ -7130,13 +7131,19 @@ function showInvite(){const on=!!(self.WEB&&self.qrcode&&net.role==='host');$('q
   const q=self.qrcode(0,'M');q.addData(inviteURL());q.make();$('qr').innerHTML=q.createSvgTag({cellSize:4,margin:12,scalable:true});$('bShare').textContent='Send the link';
   $('lhelp').innerHTML='Point the other device\'s <b>camera</b> at this square and open the link. Or open this same page there, pick <b>Multiplayer</b> and type the number.'}
 const newCode=()=>String(1000+Math.floor(Math.random()*9000));
+/* a phone may throw the page away while its owner sends the link: remember the open game for a while, to open it again under the same number */
+const keepRoom=()=>{try{if(net.role==='host'&&!net.live&&net.io?.card)sessionStorage.setItem('cheeseRoom',JSON.stringify({...net.io.card(),code:net.code,fill,at:Date.now()}));else sessionStorage.removeItem('cheeseRoom')}catch{}};
+function reopen(){if(!self.WEB||location.hash)return;let r;try{r=JSON.parse(sessionStorage.getItem('cheeseRoom'));sessionStorage.removeItem('cheeseRoom')}catch{}if(!r||!/^\d{4}$/.test(r.code)||Date.now()-r.at>9e5)return;net.kept=r;fill=clamp(r.fill|0,0,3);$('pl3').checked=true;choose();connect('host',r.code)}
+/* no sign of the game yet */
+function seek(now){const t=now-net.t0,far=net.io.waiting||t>12000;if(t>6e5)return leave(`No game found with the number ${net.code}.`);
+  const say=!far?'Looking for the game…':t<25000?`Game ${net.code} is not open right now. Keep this screen open: you join by yourself as soon as it is.`:`Still waiting for game ${net.code}. The other person should go back to the game screen. If that does not help, they reload the page and start a new game.`;if($('lmsg').textContent!==say)$('lmsg').textContent=say}
 async function connect(role,code,watch=false){
-  startAudio();save();$('netmsg').textContent='';Object.assign(net,{role,live:false,peer:null,slots:[],slot:watch?-1:1,watch,crowd:false,fa:[],wAt:performance.now(),room:0,act:[0,1],seen:0,code,sent:0,le:-1,tick:0,hits:0,zooms:0,cmds:0,mode:''});net.full.clear();net.fans.clear();gazeI=0;$('lfans').hidden=$('bSwap').hidden=true;$('lcol').hidden=watch;wins.fill(0);net.want='';net.gone=new Set();if(role==='host')paint([$('hue').value]);const mine=net.run={};
+  startAudio();save();$('netmsg').textContent='';Object.assign(net,{role,live:false,peer:null,slots:[],slot:watch?-1:1,watch,crowd:false,fa:[],wAt:performance.now(),room:0,act:[0,1],seen:0,code,sent:0,le:-1,tick:0,hits:0,zooms:0,cmds:0,mode:'',t0:performance.now(),last:0});net.full.clear();net.fans.clear();gazeI=0;$('lfans').hidden=$('bSwap').hidden=true;$('lcol').hidden=watch;wins.fill(0);net.want='';net.gone=new Set();if(role==='host')paint([$('hue').value]);const mine=net.run={};
   names[0]=tidy($('nn').value)||silly();
   $('lt').textContent=role==='host'?'Your game number':'Joining game';$('lcode').textContent=code;$('qr').hidden=$('bShare').hidden=true;$('lmsg').textContent='Connecting…';$('lhelp').hidden=role!=='host';$('bStart').hidden=true;$('lwho').replaceChildren();$('menu').hidden=true;$('lobby').hidden=false;
   try{const io=await(self.WEB?peerIO:roomIO)(role,code,onMsg,m=>{if(net.run===mine&&net.role)leave(m)});
     if(net.run!==mine||!net.role)return io.close();net.io=io;net.bots=[];$('lbots').hidden=true;$('lcode').textContent=net.code;showInvite();if(role==='host'){$('fdiff'+diff).checked=true;roster()}else $('lmsg').textContent='Looking for the game…';
-    if(role==='guest')setTimeout(()=>{if(net.run===mine&&net.role==='guest'&&!net.seen)leave(`No game found with the number ${code}. Check the number and that the other screen still shows it.`)},15000)}
+    keepRoom()}
   catch(e){if(net.run===mine&&net.role)leave(e.message==='signin'?'This device cannot connect. Open the game while signed in to Claude, with the account that made it.':'Could not connect. Check the internet and try again.')}}
 /* Way 1: Claude's own live room, for people signed in to Claude */
 let lobbyRoom=null;
@@ -7153,9 +7160,11 @@ async function findGames(){ // games that are waiting right now show up as butto
    or where, the direct line does not work. Every room is one 4-digit code. */
 const MEET=self.CHEESE_PLAY||'wss://play.cheese-bandits.workers.dev';
 function peerIO(role,code,on,lost){return new Promise((ok,no)=>{
-  const host=role==='host',mine=secret().slice(0,12),key=secret(),R=new Map();let ws,dead=false,done=false,tries=0,again=700,beat=0;
+  const host=role==='host',mine=host&&net.kept?.id||secret().slice(0,12),key=host&&net.kept?.key||secret(),R=new Map();let ws,dead=false,done=false,tries=0,again=700,beat=0,heard=0;net.kept=null;
   const io={send(d){const s=JSON.stringify(d),far=[];for(const p of R.values())if(p.dc?.readyState==='open'){if(p.dc.bufferedAmount<2e5)try{p.dc.send(s)}catch{}}else far.push(p.id);if(far.length)post(far.length>1?far:far[0],{d})},
-    close(){dead=true;clearInterval(beat);const w=ws;setTimeout(()=>{for(const p of R.values())hang(p);R.clear();try{w?.close()}catch{}},50)},id:host?null:()=>mine,get way(){return[...R.values()].map(p=>p.dc?.readyState==='open'?'direct':'room')}};
+    close(){dead=true;clearInterval(beat);const w=ws;setTimeout(()=>{for(const p of R.values())hang(p);R.clear();try{w?.close()}catch{}},50)},id:host?null:()=>mine,waiting:false,card:()=>({id:mine,key}),
+    // the screen is back from another app: phones quietly cut the line meanwhile, so test it and call again
+    wake(){if(dead)return;const w=ws;if(!w||w.readyState>1){dial();return}if(w.readyState===1){const t=performance.now();try{w.send('p')}catch{}setTimeout(()=>{if(!dead&&w===ws&&heard<t){dial();try{w.close()}catch{}}},2500)}},get way(){return[...R.values()].map(p=>p.dc?.readyState==='open'?'direct':'room')}};
   const post=(to,o)=>{if(ws?.readyState===1&&ws.bufferedAmount<2e5)ws.send(JSON.stringify({to,...o}))},hang=p=>{try{p.pc?.close()}catch{}p.pc=p.dc=null};
   const read=(t,id)=>{let d;try{d=JSON.parse(t)}catch{return}on(d,id)};
   function line(id){const p={id,pc:null,dc:null,ice:[]};R.set(id,p);try{const pc=p.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});
@@ -7165,15 +7174,16 @@ function peerIO(role,code,on,lost){return new Promise((ok,no)=>{
   async function hear(p,s){const pc=p.pc;if(!pc||!s||typeof s!=='object')return;try{
     if(s.o){await pc.setRemoteDescription(s.o);if(host){await pc.setLocalDescription(await pc.createAnswer());post(p.id,{s:{o:pc.localDescription.toJSON()}})}for(const c of p.ice.splice(0))await pc.addIceCandidate(c)}
     else if(s.c){if(pc.remoteDescription)await pc.addIceCandidate(s.c);else p.ice.push(s.c)}}catch{}}
-  function dial(){if(dead)return;const w=ws=new WebSocket(`${MEET}/${host?net.code:code}?r=${host?'h':'g'}&id=${mine}&t=${key}`);
-    w.onmessage=e=>{if(dead||w!==ws||e.data==='o')return;let m;try{m=JSON.parse(e.data)}catch{return}
-      if(m.k==='ok'){again=700;if(!host&&R.get('host')?.dc?.readyState!=='open'){const p=R.get('host');if(p)hang(p);line('host')}if(!done){done=true;ok(io)}}
+  function dial(){if(dead)return;const w=ws=new WebSocket(`${MEET}/${host?net.code:code}?r=${host?'h':'g'}&id=${mine}&t=${key}${host?'':'&w=1'}`);
+    w.onmessage=e=>{if(dead||w!==ws)return;heard=performance.now();if(e.data==='o')return;let m;try{m=JSON.parse(e.data)}catch{return}
+      if(m.k==='wait'){again=700;io.waiting=true;if(!done){done=true;ok(io)}} // nobody has this game open yet, or its screen is away: stay in line
+      else if(m.k==='ok'){again=700;io.waiting=false;if(!host&&R.get('host')?.dc?.readyState!=='open'){const p=R.get('host');if(p)hang(p);line('host')}if(!done){done=true;ok(io)}}
       else if(m.k==='taken'){if(!done&&tries++<8){net.code=newCode();w.onclose=null;dial()}}
       else if(m.k==='none'||m.k==='full'){if(done)return;done=true;dead=true;ok(io);lost(m.k==='none'?`No game found with the number ${code}.`:'That game is full.')}
       else if(m.k==='in'){const p=R.get(m.id);if(p?.dc?.readyState==='open')return;if(p)hang(p);line(m.id)}
       else if(m.k==='out'){const p=R.get(m.id);if(p&&p.dc?.readyState!=='open'){hang(p);R.delete(m.id)}}
       else if(m.k==='m'){const p=R.get(m.id);if(p){if(m.s)hear(p,m.s);if(m.d!==undefined)on(m.d,m.id)}}};
-    w.onclose=()=>{if(dead||w!==ws)return;if(!done&&tries++>3){done=true;dead=true;return no(Error('net'))}setTimeout(dial,again);again=Math.min(again*1.7,6000)}}
+    w.onclose=()=>{if(dead||w!==ws)return;if(!done&&tries++>3){done=true;dead=true;return no(Error('net'))}setTimeout(()=>{if(w===ws)dial()},again);again=Math.min(again*1.7,6000)}}
   beat=setInterval(()=>{if(ws?.readyState===1)ws.send('p')},20000);dial();setTimeout(()=>{if(!done){done=true;io.close();no(Error('slow'))}},20000)})}
 const GATES=[[981,250],[981,730],[1327,520]];
 const human=i=>net.role==='host'&&i>0?remote(mice[i]):localIn(mice[i],pads[i&1],i);
@@ -7234,7 +7244,8 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
       if(n==='pointercancel'&&mode==='play')say(800,300,'Too many fingers! Try one or two','#ffe28a')}}});
 app.addEventListener('touchstart',e=>{if(mode==='play'&&!e.target.closest('.ico'))e.preventDefault()},{passive:false}); // no page zoom, scrolling or magnifier while playing
 for(const n of['gesturestart','dblclick','contextmenu'])app.addEventListener(n,e=>{if(mode==='play')e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&net.role!=='guest'){pause();if(net.io)net.io.send(snapshot())}}); // a guest who looks away just stands still
+const awake=()=>{if(!document.hidden)net.io?.wake?.()};addEventListener('pageshow',awake);addEventListener('online',awake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRoom();else awake();if(document.hidden&&mode==='play'&&net.role!=='guest'){pause();if(net.io)net.io.send(snapshot())}}); // a guest who looks away just stands still
 addEventListener('pagehide',()=>{halfway(true);if(net.role&&net.io)try{net.io.send(net.role==='host'?{v:VER,m:'quit',n:-1}:{v:VER,bye:1})}catch{}});
 function bot(m){ // the menu scene plays itself
   let tx,ty;
@@ -8071,7 +8082,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardI
 $('tTop').onclick=()=>{tab='week';drawBoard()};$('tAll').onclick=()=>{tab='all';drawBoard()};
 const openBoard=()=>{$('board').hidden=false;drawBoard();upload();$('bClose').focus({preventScroll:true});$('board').scrollTop=0};$('bBoard').onclick=$('bBoard3').onclick=()=>{tab='week';openBoard()};$('bBoard4').onclick=$('bBoard2').onclick=()=>{tab='week';openBoard()};$('bClose').onclick=()=>{$('board').hidden=true};
 $('lbots').addEventListener('change',()=>{fill=picked('fill');diff=picked('fdiff');$('diff'+diff).checked=true;roster();save()});
-$('bCancel').onclick=()=>leave();$('bStart').onclick=()=>{seatBots();net.live=true;$('lobby').hidden=true;startAudio();start()};
+$('bCancel').onclick=()=>leave();$('bStart').onclick=()=>{seatBots();net.live=true;keepRoom();$('lobby').hidden=true;startAudio();start()};
 $('bShare').onclick=async()=>{const url=inviteURL();try{if(navigator.share)await navigator.share({title:'Cheese Bandits',text:'Come and play Cheese Bandits with me!',url});else{await navigator.clipboard.writeText(url);$('bShare').textContent='Link copied!'}}catch{}};
 const join=w=>{const c=$('jc').value.replace(/\D/g,'');if(c.length!==4){$('netmsg').textContent='Type the 4 numbers from the other screen.';$('jc').focus();return}connect('guest',c,w===true)};$('bJoin').onclick=()=>join();$('bWatch').onclick=()=>join(true);
 $('bSwap').onclick=()=>{watchOnly(!net.watch);$('lmsg').textContent='One moment…'};$('fPlay').onclick=()=>{watchOnly(false);note?.('You are joining…')};$('fNext').onclick=()=>nextGaze();
@@ -8096,7 +8107,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s){
   if(s.nn)$('nn').value=tidy(s.nn);if(Object.hasOwn(SONGS,s.song||''))song=s.song||'';if([1,2,3].includes(s.fill))fill=s.fill;if(okHex(s.color))$('hue').value=nearest(s.color);if(s.scr)$('pl3').checked=true;for(const k of['bots','diff'])if($(k+s[k]))$(k+s[k]).checked=true;
   if(s.ctl==='finger')$('ct').value='finger';if(s.best)for(const k in s.best)if(s.best[k]>0)best[k]=+s.best[k];if(s.pick>=0&&s.pick<8)$('lv').value=s.pick;if(s.v===8&&MINS.includes(s.mins))$('mn').value=s.mins;if(s.goal===20)$('gl').value=20;
   if(Object.hasOwn(HOL,s.hol)&&s.holDay===today()){$('hol').value=s.hol;picked4=s.holDay}if(s.sound===false){sound=false;soundIcon()}}}catch{}
-dress();menu();resize();invite();upload();addEventListener('hashchange',invite);if(matchMedia('(pointer:coarse)').matches)touchOn();
+dress();menu();resize();invite();reopen();upload();addEventListener('hashchange',invite);if(matchMedia('(pointer:coarse)').matches)touchOn();
 const ro=new ResizeObserver(()=>{resize();place()});ro.observe(cv);
 document.fonts?.ready.then(()=>{resize(true)});
 document.fonts?.load('800 20px "Baloo 2"').then(()=>{resize(true)}).catch(()=>{});
@@ -8548,5 +8559,8 @@ document.fonts?.load('800 40px "Baloo 2"').then(()=>view3d.repaint()).catch(()=>
 </script>
 <script>
 if('serviceWorker'in navigator){const o=document.getElementById('offline');navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{o.textContent=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Saved on this iPad. Ready to play offline!':''}).catch(()=>{o.textContent='Could not save for offline play. Reload while online.'})}
+/* a page that stayed open since yesterday fetches the newest game by itself, but never during a game or while somebody types */
+{const BUILD=28;let last=0;const check=async()=>{const t=Date.now();if(document.hidden||t-last<30000)return;last=t;try{const n=+await(await fetch('version.txt?'+t,{cache:'no-store'})).text();if(n>BUILD&&game.s.mode==='menu'&&!game.net.role&&!/INPUT|SELECT/.test(document.activeElement?.tagName)&&sessionStorage.getItem('cheeseNew')!==String(n)){sessionStorage.setItem('cheeseNew',n);location.reload()}}catch{}};
+addEventListener('load',check);document.addEventListener('visibilitychange',check);addEventListener('pageshow',check);setInterval(check,120000)}
 </script></body>
 </html>
