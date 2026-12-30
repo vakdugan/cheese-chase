@@ -6952,7 +6952,7 @@ const safe=m=>{const f=fx(m);return thru(m)||f.flee||f.hide||f.bonk!==undefined}
 const cap=m=>fx(m).cap||CARRY;
 let balls=[];
 let fill=0,solo=true,bots=3,diff=0,best={},ctl='stick';
-let superT=7,stinkT=14;
+let superT=7,stinkT=14,bigAt=0;
 let pick=7,mins=2,goal=0,left=120,moodT=0,robs=[],robT=14; // pick 7 = the mood keeps changing
 $('lv').innerHTML=[...MOODS.map(m=>m.n+' cat'),'Mood swings!'].map((n,i)=>`<option value="${i}"${i===7?' selected':''}>${n}</option>`).join('');
 $('mn').innerHTML=MINS.map(n=>`<option value="${n}"${n===2?' selected':''}>${n} ${n===1?'minute':'minutes'}</option>`).join('');
@@ -6986,7 +6986,7 @@ function reset(){
   const mk=o=>({state:'nap',t:1.6,face:1,run:0,lx:0,ly:0,kx:0,ky:0,diz:0,...o});
   cat=mk({x:320,y:760,big:true,r:32,S:CAT_S,nav:NAV.cat,zone:m=>m.x<950&&!m.under});
   kit=mk({x:1155,y:520,big:false,r:20,S:KIT_S,nav:NAV.kit,t:1,zone:m=>m.x>985&&m.x<1322});
-  setHoles(null);cheese=[];items=[];bits=[];texts=[];spawnT=0;itemT=6;goldT=12;winner=-1;T=0;gran=0;robs=[];balls=[];robT=14;superT=6;stinkT=rnd(24,40);left=mins*60;moodT=20;level=MOODS[pick]||MOODS[Math.random()*7|0];
+  setHoles(null);cheese=[];items=[];bits=[];texts=[];spawnT=0;itemT=6;goldT=12;winner=-1;T=0;gran=0;robs=[];balls=[];robT=14;superT=6;stinkT=rnd(24,40);left=mins*60;bigAt=left*rnd(.45,.8);moodT=20;level=MOODS[pick]||MOODS[Math.random()*7|0];
   for(let i=0;i<15;i++)addCheese(i<9?'norm':['cane','cane','cane','gift','gift','gift'][i-9]);
 }
 function spot(){for(let k=0;k<60;k++){const x=rnd(60,890),y=rnd(225,845);
@@ -7015,7 +7015,7 @@ addEventListener('keyup',e=>{keys[e.code==='NumpadEnter'?'Enter':e.code]=false})
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(mode==='play'&&!net.role)pause()});
 /* ---------- Two screens: one device runs the game (host), the other sends its thumb moves (guest) ---------- */
 const net={role:null,live:false,code:'',io:null,peer:null,seen:0,sent:0,slots:[],bots:[],slot:1,act:[0,1],full:new Map(),ev:[],en:0,le:-1,hits:0,zooms:0,down:0,cmds:0,cmd:'',tick:0,own:[0,0,0],mode:''};
-const VER=19,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
+const VER=20,me=()=>net.role==='guest'?net.slot:0,one=()=>true;
 const ev=a=>{if(net.role==='host'&&net.live){net.ev.push([++net.en,performance.now(),...a]);if(net.ev.length>40)net.ev.shift()}};
 const KINDS=['norm','gold','cane','gift','super'],STATES=['nap','tired','prowl','alert','chase','crouch','leap','in','grab','out','flee'],num=(v,a=-1e4,b=1e4)=>Number.isFinite(+v)?clamp(+v,a,b):0,r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,I=Math.round;
 let uid=0;const idOf=o=>o.id??=++uid;
@@ -7252,7 +7252,8 @@ function zoom(m){if(m.zc||m.stun||count>0)return;if(net.role==='guest'){net.zoom
 function dropAll(m,s){for(const k of m.bag)toss(m.x,m.y,k);say(m.x,m.y-60,m.bag.length?s:'Phew! No cheese to lose',m.bag.length?'#ffb3a8':undefined);m.bag=[]}
 function grab(m,c){
   if(c.k==='super'){ // never the same power as the other mouse, or as last time
-    const o=Object.keys(POW).filter(p=>told(p)&&!others(m).some(o=>o.pow===p)&&p!==m.lastPow&&p!==m.pow&&(p!=='big'||Math.random()<.55));m.pow=m.lastPow=c.force?c.force:holKey==='christmas'&&Math.random()<.24&&o.some(p=>TALE.includes(p))?any(o.filter(p=>TALE.includes(p))):o.includes('theme')&&Math.random()<.22?'theme':o.includes('smart')&&Math.random()<.16?'smart':o[Math.random()*o.length|0];m.powT=PT;
+    const o=Object.keys(POW).filter(p=>told(p)&&!others(m).some(o=>o.pow===p)&&p!==m.lastPow&&p!==m.pow&&p!=='big');const huge=!c.force&&bigAt>0&&left<=bigAt;if(huge)bigAt=0; // Super big comes once in every game, at a surprise moment
+    m.pow=m.lastPow=c.force?c.force:huge?'big':holKey==='christmas'&&Math.random()<.24&&o.some(p=>TALE.includes(p))?any(o.filter(p=>TALE.includes(p))):o.includes('theme')&&Math.random()<.22?'theme':o.includes('smart')&&Math.random()<.16?'smart':o[Math.random()*o.length|0];m.powT=PT;
     sfx(TALE.includes(m.pow)?'royal':m.pow==='big'?'grow':m.pow==='horse'?'neigh':'power');for(let i=0;i<3;i++)spark(c.x,c.y,['#5cb8ff','#fff','#bfe6ff'][i],10);say(m.x,m.y-80,m.bot?POW[m.pow][0]+'!':fx(m).shot?`${POW[m.pow][0]}! ${net.role&&m.i>0?'Use your dash button':pads[m.i]?.used?'Hold the button to throw':`Press ${m.i?'Enter':'Space'}`}`:m.pow==='smart'?'Super smart! Hands off, I got this!':POW[m.pow][0]+'!','#bfe6ff');return}
   if(c.k==='sack'){m.home+=c.v;sfx('gold');spark(c.x,c.y,'#ffd35c',20);say(m.x,m.y-60,`+${c.v} from the sack!`,'#ffe28a');return}
   if(c.k==='gift'){ // what is inside the surprise cheese?
